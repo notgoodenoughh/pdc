@@ -83,6 +83,22 @@ def activate(digest):
     path = "pdc/releases/" + digest
     cmd = f'cd {path} && test ! . -ef "$HOME/pdc/current" && echo "{digest}  code.tar" | sha256sum -c - && tar xf code.tar && bash ops/install.sh {digest}'
     subprocess.run([*SSH_CMD, cmd], check=True)
+    wait_ready()
+
+
+def wait_ready():
+    """runit подтверждает запуск процесса раньше готовности HTTP."""
+    from urllib.error import HTTPError, URLError
+    for attempt in range(10):
+        try:
+            return check()
+        except HTTPError as exc:
+            if exc.code not in (502, 503, 504) or attempt == 9:
+                raise
+        except URLError as exc:
+            if not isinstance(exc.reason, (ConnectionRefusedError, TimeoutError)) or attempt == 9:
+                raise
+        time.sleep(2)
 
 
 def owner():

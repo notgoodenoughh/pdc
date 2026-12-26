@@ -73,8 +73,12 @@ def daily():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["once", "watch", "report", "daily"])
+    parser.add_argument("action", choices=["once", "watch", "report", "daily", "tail-watch", "tail-report"])
     args = parser.parse_args()
+    if args.action.startswith("tail-"):
+        REPORT = ROOT / "watch-extension.csv"
+        LENGTH = 2 * 3600
+        args.action = args.action[5:]
     if args.action == "once":
         print(sample())
     else:
