@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero">{% include "art.html" %}<span>{{ today|date:"l, j E Y"|capfirst }}</span><h1>{{ space.title }}</h1></div>
+<div class="grid"><section><form method="post">{% csrf_token %}
+<h2><label for="id_note">Блокнот</label></h2>
+{% include "errors.html" %}{{ form.note.errors }}{{ form.note }}
+<div class="row"><small>{% if space.revision %}Пространство обновлено {{ updated }}{% else %}До 5 000 символов{% endif %}</small><button>Сохранить</button></div>
+</form></section>
+<aside class="card side"><h2>Быстрый доступ</h2>
+{% for href,label in modules %}<a href="{{ href }}">{{ label }}</a>{% if href == "/delivery/" %}<a href="{% url 'delivery:new' %}">Записать смену</a>{% endif %}{% endfor %}
+<a href="{% url 'data' %}">Экспорт и копии</a><a href="{% url 'settings' %}">Настройки пространства</a>
+</aside></div>{% endblock %}
+

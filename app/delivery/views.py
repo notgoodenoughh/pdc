@@ -1,0 +1,200 @@
+import csv
+from datetime import date
+from decimal import Decimal as D
+from django.contrib import messages
+from django.db import transaction
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+from .finance import calculate, forecast, summarize, ratio, precise
+from .forms import ShiftForm, DefaultsForm, ScenarioForm, PaymentForm, PARAMS
+from .models import Shift, Defaults, Payment, Scenario
+from .periods import bounds, today
+from .records import editor
+
+
+def url(name, *args):
+    return reverse("delivery:" + name, args=args)
+
+
+def parameters():
+    obj, _ = Defaults.objects.get_or_create(pk=1, defaults={"tax_rate": D("8")})
+    return obj
+
+
+def preset():
+    obj = parameters()
+    return {key: getattr(obj, key) for key in PARAMS.split()}
+
+
+def home(request):
+    period = request.GET.get("period", "month")
+    bad = False
+    try:
+        first, last = bounds(request.GET)
+    except (ValueError, OverflowError):
+        first, last = bounds({})
+        period, bad = "month", True
+    anchor = first if period == "custom" else request.GET.get("on") or today()
+    if bad:
+        anchor = today()
+    archive_mode = request.GET.get("archive") == "1"
+    if archive_mode:
+        first, last, period = date.min, date.max, "all"
+    filters = dict(day__range=(first, last), archived=archive_mode)
+    rows = [calculate(s) for s in Shift.objects.filter(**filters)]
+    payments = list(Payment.objects.filter(**filters))
+    return render(request, "delivery/home.html", {
+        "rows": rows, "payments": payments, "stats": summarize(rows, payments),
+        "first": first, "last": last, "period": period, "bad_range": bad, "archive": archive_mode,
+        "anchor": str(anchor), "periods": [("day", "День"), ("week", "Неделя"),
+                                         ("month", "Месяц"), ("all", "Всё время")]})
+
+
+def detail(request, pk):
+    return render(request, "delivery/detail.html", {"r": calculate(get_object_or_404(Shift, pk=pk))})
+
+
+def shift(request, pk=None):
+    item = get_object_or_404(Shift, pk=pk) if pk else None
+    initial = {} if pk else dict(preset(), day=today())
+    form = ShiftForm(request.POST if request.method == "POST" else None, instance=item, initial=initial)
+    return editor(request, form, "Изменить смену" if pk else "Записать смену",
+                  lambda s: url("detail", s.pk), url("detail", pk) if pk else url("home"), quick=True,
+                  intro="Дневной итог укажите один раз. Для черновика достаточно даты.")
+
+
+def defaults(request):
+    form = DefaultsForm(request.POST if request.method == "POST" else None, instance=parameters())
+    return editor(request, form, "Параметры новых смен", lambda _: url("home"), url("home"),
+                  intro="Изменения не затронут историю и сохранённые сценарии. "
+                        "По умолчанию налог уже вычтен. Ставка нужна только для дохода до налога.")
+
+
+def payment(request, pk=None):
+    obj = get_object_or_404(Payment, pk=pk) if pk else None
+    form = PaymentForm(request.POST if request.method == "POST" else None, instance=obj,
+                       initial={} if pk else {"day": today()})
+    return editor(request, form, "Отдельный платёж",
+                  lambda p: url("home") + "?period=month&on=" + p.day.isoformat(), url("home"),
+                  intro="Только для движения денег. Не повторяйте здесь удержанные суммы "
+                        "и расходы, уже записанные в смене.")
+
+
+@require_POST
+def archive(request, kind, pk):
+    if kind not in ("shift", "payment"):
+        raise Http404
+    model = Shift if kind == "shift" else Payment
+    with transaction.atomic():
+        obj = get_object_or_404(model, pk=pk)
+        if str(obj.revision) != request.POST.get("revision"):
+            return HttpResponse("Запись изменилась. Обновите страницу.", status=409)
+        obj.archived = not obj.archived
+        obj.revision += 1
+        obj.save()
+    messages.success(request, "В архиве" if obj.archived else "Запись восстановлена")
+    return redirect(url("home") + "?period=all")
+
+
+def plans(request):
+    rows = [forecast(p) for p in Scenario.objects.all()]
+    return render(request, "delivery/plans.html", {"rows": rows})
+
+
+@precise
+def historical():
+    rows = [calculate(s) for s in Shift.objects.filter(archived=False)]
+    rows = [r for r in rows if r.result is not None and r.bonus is not None
+            and r.item.basis == "net" and r.minutes and r.km is not None]
+    if not rows:
+        return None
+
+    def mean(key):
+        values = [getattr(r, key) for r in rows]
+        return ratio(sum(values), len(values)) if None not in values else None
+
+    def integer(key):
+        values = [getattr(r, key) for r in rows]
+        if None in values:
+            return None
+        return int((D(sum(values)) / len(values)).to_integral_value(rounding="ROUND_HALF_UP"))
+
+    # Эффективный расход и цена воспроизводят среднюю стоимость топлива.
+    km = sum(r.km for r in rows)
+    litres = sum(r.litres for r in rows)
+    if sum(r.fuel for r in rows) and (not mean("km") or not ratio(litres, km, 100)):
+        raise ValueError("Расход топлива при таком среднем пробеге нельзя перенести в сценарий. "
+                         "Создайте сценарий вручную.")
+    return dict(name=f"По истории · смен {len(rows)}", basis="net", amount=mean("net"),
+                bonus=mean("bonus"), withdrawal=mean("fee"), km=mean("km"),
+                minutes=integer("minutes"), orders=integer("orders"),
+                extra=ratio(sum(r.item.extra for r in rows), len(rows)),
+                price=ratio(sum(r.fuel for r in rows), litres), burn=ratio(litres, km, 100))
+
+
+def plan(request, pk=None):
+    instance = get_object_or_404(Scenario, pk=pk) if pk else None
+    initial = {} if pk else preset()
+    if not pk and request.method == "GET" and request.GET.get("history"):
+        try:
+            history = historical()
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect(url("plans"))
+        if history is None:
+            messages.error(request, "Нужна смена с чистым итогом, известным бонусом, результатом, временем и пробегом.")
+            return redirect(url("plans"))
+        initial.update(history)
+    if not pk and request.method == "GET" and request.GET.get("copy"):
+        if not request.GET["copy"].isdecimal() or len(request.GET["copy"]) > 18:
+            raise Http404
+        source = get_object_or_404(Scenario, pk=request.GET["copy"])
+        initial.update({k: getattr(source, k) for k in ScenarioForm.Meta.fields})
+        initial["name"] = ("Копия · " + source.name)[:80]
+    form = ScenarioForm(request.POST if request.method == "POST" else None, instance=instance, initial=initial)
+    return editor(request, form, "Сценарий", lambda _: url("plans"), url("plans"),
+                  intro="Все суммы за одну смену. Ставка за заказ заменяет базовый заработок. "
+                        "Изменение в процентах применяется до добавления бонуса. Цель сравнивается с остатком после топлива.")
+
+
+def fields(obj):
+    return {f.name: f.value_from_object(obj) for f in obj._meta.fields if f.name != "token"}
+
+
+def export(request, kind):
+    with transaction.atomic():
+        shifts = list(Shift.objects.all())
+        rows = [calculate(s) for s in shifts]
+        payments = list(Payment.objects.all())
+        scenarios = list(Scenario.objects.all())
+        params = Defaults.objects.first()
+    if kind == "json":
+        response = JsonResponse({
+            "version": 1, "units": "₽, км, л, мин, %, л/100 км, ₽/л, ₽/км",
+            "parameters": fields(params) if params else {},
+            "shifts": [dict(fields(r.item), calculated={k: v for k, v in vars(r).items() if k != "item"})
+                       for r in rows],
+            "payments": [fields(p) for p in payments], "scenarios": [fields(p) for p in scenarios],
+        }, json_dumps_params={"ensure_ascii": False, "indent": 2})
+    elif kind == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response.write("\ufeff")
+        writer = csv.writer(response, delimiter=";", quoting=csv.QUOTE_ALL)
+        writer.writerow(["Дата", "Валовой, ₽", "После удержаний, ₽", "Топливо, ₽", "Вывод, ₽",
+                         "Прочие, ₽", "Остаток, ₽", "Прибыль, ₽", "Минуты", "Км", "Заказы",
+                         "Бонус, ₽", "Оценка", "Комментарий"])
+        for r in rows:
+            if r.item.archived:
+                continue
+            note = r.item.comment
+            if note.lstrip().startswith(("=", "+", "-", "@")):
+                note = "'" + note
+            values = [r.item.day, r.gross, r.net, r.fuel, r.fee, r.item.extra, r.result, r.profit,
+                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note]
+            writer.writerow(str(x).replace(".", ",") if isinstance(x, D) else x for x in values)
+    else:
+        raise Http404
+    response["Content-Disposition"] = f'attachment; filename="delivery.{kind}"'
+    return response

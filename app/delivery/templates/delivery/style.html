@@ -1,0 +1,35 @@
+.heading h1{font-size:clamp(22px,4vw,36px);margin:0}.tabs{margin:16px 0 22px}
+.delivery section{margin-bottom:16px}.delivery .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.delivery input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin:4px 8px 4px 0}
+.delivery label{font-size:15px}.delivery summary{cursor:pointer;color:var(--green);font-weight:600;padding:13px 0}
+.delivery details{border-top:1px solid var(--line);margin-top:12px}
+.delivery .line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border:0}.line b{text-align:right}.delivery .line small{display:block}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.metric{padding:22px;border-radius:18px;background:white;border:1px solid var(--line)}
+.metric strong{display:block;font-size:clamp(20px,3vw,30px);letter-spacing:-.03em}
+.metric:first-child{background:#123e44;color:#fff}.metric:first-child small{color:#d2ebdf}
+.loss{color:#a53624}.muted{color:#586c70;font-size:14px}.delivery .actions{gap:10px}
+.delivery .actions a:not(.btn){padding:8px}.delivery textarea{min-height:84px}
+.delivery .field{min-width:0}.delivery .field small{display:block;margin:-9px 0 14px}
+.delivery .filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.filter a{padding:9px 12px;border-radius:10px;background:white}.filter [aria-current]{background:#105e56;color:white}
+.delivery .number{font-variant-numeric:tabular-nums}
+.delivery table{border-collapse:collapse;width:100%;text-align:right}
+.delivery td,.delivery th{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.delivery th:first-child,.delivery td:first-child{text-align:left}
+.scroll{overflow:auto}.delivery .empty{padding:32px 0;text-align:center}
+@media(max-width:670px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric:first-child{grid-column:span 2}.metric{padding:15px}.metric:first-child strong{font-size:30px}
+.delivery .grid{grid-template-columns:1fr}.heading .btn{padding:10px}.heading{gap:6px}
+.delivery section{padding:16px}.delivery .line{font-size:15px}.tabs{gap:0}.tabs a{padding:10px 7px}
+.delivery input[type=date],.delivery input[type=time]{min-width:0;appearance:none;min-height:48px}
+.delivery .actions button{flex-grow:1}
+.delivery .quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.quick .field:nth-child(2),.quick .field:last-child{grid-column:span 2}
+.quick .field:nth-child(1){grid-column:span 2}
+.quick .field:nth-child(5){grid-column:span 2}
+.quick .field small{display:none}
+.quick input{margin-bottom:10px}
+.delivery .stack>*+*{margin-top:12px}
+@media(min-width:360px){header nav a{padding:10px 4px;font-size:13px}}
+.delivery .field label{font-size:14px}}

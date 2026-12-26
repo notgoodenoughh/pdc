@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}<div class="login">
+<div class="hero">{% include "art.html" %}<span>Personal Data Center</span><h1>Вход в PDC</h1></div>
+<section><form method="post">{% csrf_token %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<label for="password">Пароль владельца</label>
+<input id="password" type="password" name="password" autocomplete="current-password" required>
+<button>Войти</button></form></section></div>{% endblock %}

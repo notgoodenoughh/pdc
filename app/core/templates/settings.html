@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}<div class="narrow"><h1>Настройки</h1>
+<section><form method="post">{% csrf_token %}{% include "errors.html" %}
+{% for field in form.visible_fields %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endfor %}
+<button>Сохранить</button></form></section>
+<section><h2>Безопасность</h2><p>Завершить все сеансы, включая текущий.</p>
+<form class="actions" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary" name="all" value="1">Выйти на всех устройствах</button></form></section></div>{% endblock %}

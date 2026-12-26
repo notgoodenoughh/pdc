@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Данные{% endblock %}
+{% block content %}<div class="narrow"><h1>Данные</h1>
+<section><h2>Экспорт</h2><p>Скачайте блокнот и настройки пространства. Пароль и сеансы в файл не входят.</p>
+<div class="actions"><a class="btn" href="{% url 'export' 'json' %}">Скачать JSON</a><a class="btn secondary" href="{% url 'export' 'csv' %}">Скачать CSV</a></div>
+{% for href,label in modules %}{% if href == "/delivery/" %}<div class="actions"><a href="{{ href }}export/json/">Доставка · JSON</a><a href="{{ href }}export/csv/">Смены · CSV</a></div>{% endif %}{% endfor %}</section>
+<section class="stack"><h2>Локальная копия</h2>
+<p>Копия всей базы хранится на этом же устройстве без шифрования. Она содержит данные входа и сеансов. Не передавайте её другим людям.</p>
+{% if latest %}<p>Последняя копия (UTC)<br><strong>{{ latest.name }}</strong></p>{% else %}<p>Копий пока нет.</p>{% endif %}
+<form method="post" action="{% url 'backup' %}">{% csrf_token %}<button>Создать копию</button></form>
+</section></div>{% endblock %}

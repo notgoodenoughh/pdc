@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Яндекс Доставка{% endblock %}
+{% block content %}
+<style>{% include "delivery/style.html" %}</style>
+<div class="delivery">
+<div class="row heading"><h1>Яндекс Доставка</h1>{% if not quick %}<a class="btn" href="{% url 'delivery:new' %}">＋ Смена</a>{% endif %}</div>
+<nav aria-label="Доставка" class="tabs">
+{% with tab=request.resolver_match.url_name %}
+<a href="{% url 'delivery:home' %}" {% if tab == 'home' %}aria-current="page"{% endif %}>Смены</a>
+<a href="{% url 'delivery:plans' %}" {% if tab == 'plans' %}aria-current="page"{% endif %}>Сценарии</a>
+<a href="{% url 'delivery:defaults' %}" {% if tab == 'defaults' %}aria-current="page"{% endif %}>Параметры</a>
+{% endwith %}
+</nav>
+{% block body %}{% endblock %}
+</div>{% endblock %}

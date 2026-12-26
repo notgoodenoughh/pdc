@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# PDC managed v1
+set -eu
+umask 077
+cd "$HOME/pdc/current"
+exec nginx -p "$HOME/pdc/" -c "$PWD/gateway.conf"

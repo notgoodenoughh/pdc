@@ -1,0 +1,58 @@
+{% extends "delivery/layout.html" %}{% load delivery_ui %}
+{% block body %}
+{% if archive %}<h2>Архив</h2><a href="{% url 'delivery:home' %}">Вернуться к отчётам</a>
+{% else %}{% include "delivery/range.html" %}
+{% with s=stats %}
+<div class="metrics number">
+<div class="metric"><small>После топлива и расходов</small><strong>{{ s.sums.result|rub }}</strong><small>Смен с итогом {{ s.done }} из {{ s.n }} · оценок {{ s.estimates }}</small></div>
+<div class="metric"><small>За час</small><strong>{{ s.hourly|rub }}</strong><small>{{ s.timed }} из {{ s.n }} смен</small></div>
+<div class="metric"><small>После износа</small><strong>{{ s.sums.profit|rub }}</strong><small>{{ s.counts.profit }} из {{ s.n }} смен</small></div>
+</div>
+{% if rows or payments %}
+<section><h2>За период</h2>
+<div class="line"><span>После удержаний · {{ s.counts.net }}/{{ s.n }}</span><b>{{ s.sums.net|rub }}</b></div>
+<div class="line"><span>Топливо, вывод и прочие · {{ s.counts.costs }}/{{ s.n }}</span><b>{{ s.sums.costs|rub }}</b></div>
+<div class="line"><span>Время · {{ s.counts.minutes }}/{{ s.n }}</span><b>{{ s.sums.minutes|clock }}</b></div>
+<div class="line"><span>Пробег · {{ s.counts.km }}/{{ s.n }}</span><b>{{ s.sums.km|num }} км</b></div>
+<details><summary>Доходность и бонусы</summary>
+<p>Дробь показывает число смен с данными из общего числа. Итоги разных выборок могут отличаться.</p>
+<div class="line">Валовой доход · {{ s.counts.gross }}/{{ s.n }}<b>{{ s.sums.gross|rub }}</b></div>
+<div class="line">Все расходы с удержаниями · {{ s.counts.expenses }}/{{ s.n }}<b>{{ s.sums.expenses|rub }}</b></div>
+<div class="line">Топливо · {{ s.counts.fuel }}/{{ s.n }}<b>{{ s.sums.fuel|rub }}</b></div>
+<div class="line">Резерв · {{ s.counts.wear }}/{{ s.n }}<b>{{ s.sums.wear|rub }}</b></div>
+<div class="line">Средний остаток за смену<b>{{ s.average|rub }}</b></div>
+<div class="line">За км · {{ s.driven }}/{{ s.n }}<b>{{ s.per_km|rub }}</b></div>
+<div class="line">За заказ · {{ s.ordered }}/{{ s.n }}<b>{{ s.per_order|rub }}</b></div>
+{% if s.best %}<a class="line" href="{% url 'delivery:detail' s.best.item.pk %}">Максимум · {{ s.best.item.day|date:"d.m" }}<b>{{ s.best.result|rub }}</b></a>
+<a class="line" href="{% url 'delivery:detail' s.worst.item.pk %}">Минимум · {{ s.worst.item.day|date:"d.m" }}<b>{{ s.worst.result|rub }}</b></a>{% endif %}
+{% if s.high %}<a class="line" href="{% url 'delivery:detail' s.high.item.pk %}">Лучший часовой результат · № {{ s.high.item.pk }}<b>{{ s.high.hourly|rub }}/ч</b></a>
+<a class="line" href="{% url 'delivery:detail' s.low.item.pk %}">Минимум за час · № {{ s.low.item.pk }}<b>{{ s.low.hourly|rub }}/ч</b></a>{% endif %}
+<div class="line">Убыточных смен<b>{{ s.losses }}</b></div>
+<div class="line">С бонусами · {{ s.compared }}/{{ s.n }}<b>{{ s.with_bonus|rub }}</b></div>
+<div class="line">Без бонусов на тех же сменах<b>{{ s.without|rub }}</b></div>
+<div class="line">Влияние бонусов<b>{{ s.impact|rub }}</b></div>
+</details>
+<details><summary>Динамика по дням</summary>
+<div class="scroll"><table><thead><tr><th>Дата</th><th>Остаток</th><th>За час</th></tr></thead><tbody>
+{% for day,result,hourly in s.daily %}<tr><td><a href="?period=day&on={{ day|date:'Y-m-d' }}">{{ day|date:"d.m.Y" }}</a></td><td>{{ result|rub }}</td><td>{{ hourly|rub }}</td></tr>{% endfor %}
+</tbody></table></div><small>Неполный день без итога. Ставка только по сменам с результатом и временем.</small></details>
+<details><summary>Движение денег · {% if s.cash_estimated %}≈ {% endif %}{{ s.movement|rub }}</summary>
+<p>По дате смены и платежа, без резерва и расчётного топлива. Поступление на баланс может не совпадать с датой вывода на карту.</p>
+<div class="line">Зачислено · {{ s.counts.credited }}/{{ s.n }}<b>{{ s.sums.credited|rub }}</b></div>
+<div class="line">Вывод и прочие · {{ s.counts.outlay }}/{{ s.n }}<b>{{ s.sums.outlay|rub }}</b></div>
+<div class="line">Отдельные платежи<b>{{ s.paid|rub }}</b></div>
+</details></section>
+{% endif %}{% endwith %}{% endif %}
+<section><h2>Смены</h2>
+{% for r in rows %}<a class="line" href="{% url 'delivery:detail' r.item.pk %}">
+<span>{{ r.item.day|date:"d.m.Y" }} · № {{ r.item.pk }}<small>{{ r.minutes|clock }} · {{ r.km|num }} км · заказов {{ r.orders|default_if_none:"—" }}</small></span>
+<b {% if r.result < 0 %}class="loss"{% endif %}>{% if r.result == None %}Черновик{% else %}{{ r.result|rub }}{% endif %}
+<small>{% if r.estimated %}≈ {% endif %}{{ r.hourly|rub }}/ч</small></b></a>
+{% empty %}<p class="empty">Смен нет. {% if not archive %}<a href="{% url 'delivery:new' %}">Записать смену</a>{% endif %}</p>{% endfor %}
+</section>
+<section><div class="row"><h2>Отдельные платежи</h2>{% if not archive %}<a href="{% url 'delivery:payment' %}">＋ Платёж</a>{% endif %}</div>
+{% for p in payments %}<div class="line"><a href="{% url 'delivery:edit_payment' p.pk %}">{{ p.get_kind_display }} · {{ p.amount|rub }}<small>{{ p.day|date:"d.m.Y" }} {{ p.comment }}</small></a>
+<form method="post" action="{% url 'delivery:archive' 'payment' p.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ p.revision }}"><button class="plain">{% if p.archived %}Вернуть{% else %}В архив{% endif %}</button></form></div>
+{% empty %}<p>Здесь можно отдельно записать заправку и ремонт.</p>{% endfor %}</section>
+<div class="actions"><a href="?archive=1">Архив</a><a href="{% url 'delivery:export' 'csv' %}">Все смены CSV</a><a href="{% url 'delivery:export' 'json' %}">Все данные JSON</a></div>
+{% endblock %}
