@@ -101,7 +101,15 @@ def edit(request, form_class, page):
             obj.refresh_from_db()
             status = 409
             form.add_error(None, "Данные изменились в другой вкладке. Скопируйте свой вариант и обновите страницу.")
+    attention = {}
+    if page == "home":
+        from desk.models import Task, Memo
+        from garage.views import alerts
+        day = timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date()
+        attention = dict(todo=Task.objects.filter(completed__isnull=True, due__lte=day)[:4],
+                         unread=Memo.objects.filter(processed=False).count(), car_due=alerts(day)[:3])
     return render(request, page + ".html", {
+        **attention,
         "form": form, "space": obj, "conflict": status == 409,
         "today": timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date(),
         "vault": backup_status(timezone.now(), obj.zone) if page == "home" else None,

@@ -4,6 +4,10 @@
 <div class="desk">
 <div class="intro"><div><small>{{ today|date:"l, j E"|capfirst }}</small><h1>{{ space.title }}</h1></div>
 {% for href,label in modules %}{% if href == "/delivery/" %}<a class="btn record" href="{% url 'delivery:new' %}">＋ Записать смену</a>{% endif %}{% endfor %}</div>
+{% if todo or unread or car_due %}<section class="today-list"><div class="row"><b>Сегодня</b><a href="/desk/">Дела →</a></div>
+{% for t in todo %}<a href="/desk/task/{{ t.pk }}/">{% if t.due < today %}Просрочено · {% endif %}{{ t.title }}</a>{% endfor %}
+{% for e in car_due %}<a href="/garage/{{ e.pk }}/">Авто · {{ e.get_kind_display }} · {{ e.note|truncatechars:52 }}</a>{% endfor %}
+{% if unread %}<a href="/desk/">Разобрать входящие · {{ unread }}</a>{% endif %}</section>{% endif %}
 {% if vault.warning %}<a class="vault caution" href="{% url 'data' %}#vault">
 <b>{{ vault.warning }}</b> {% if vault.date %}Снимок от {{ vault.date }}.{% endif %} Проверить →</a>{% endif %}
 {% for href,label in modules %}{% if href == "/delivery/" %}{% include "delivery/dashboard.html" %}{% endif %}{% endfor %}
@@ -14,6 +18,6 @@
 </form></section>
 <aside class="card side"><h2>Быстрый доступ</h2>
 {% for href,label in modules %}{% if href == "/delivery/" %}<a href="{% url 'delivery:payment' %}">Записать платёж</a><a href="{% url 'delivery:plans' %}">Сравнить сценарии</a>{% else %}<a href="{{ href }}">{{ label }}</a>{% endif %}{% endfor %}
-<a href="{% url 'data' %}">Экспорт и копии</a>
+<a href="/system/">Состояние сервера</a><a href="{% url 'data' %}">Экспорт и копии</a>
 {% if vault.date and not vault.warning %}<small>Автокопия POCO · {{ vault.date }}</small>{% endif %}
 </aside></div></div>{% endblock %}

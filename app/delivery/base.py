@@ -1,16 +1,9 @@
-import uuid
 from decimal import Decimal
 from django.core.validators import MinValueValidator
 from django.db import models
 
 
-class Record(models.Model):
-    token = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
-    revision = models.PositiveIntegerField(default=0, editable=False)
-    updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        abstract = True
+from core.record import Record
 
 
 def quantity(label, places=2, maximum=None):

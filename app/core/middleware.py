@@ -10,6 +10,7 @@ class PrivatePages:
         response["Cache-Control"] = "private, no-store"
         response["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+            "script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; "
             "frame-ancestors 'none'; base-uri 'none'"
         )
         return response

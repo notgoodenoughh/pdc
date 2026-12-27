@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load delivery_ui %}
+{% block content %}<div class="row"><h1>{% if car.make or car.model %}{{ car.make }} {{ car.model }}{% else %}Автомобиль{% endif %}</h1>
+<a class="btn secondary" href="{% url 'garage:profile' %}">{% if car.revision %}Карточка авто{% else %}Заполнить карточку{% endif %}</a></div>
+<div class="actions"><a class="btn" href="{% url 'garage:new' %}">＋ Заправка</a><a class="btn secondary" href="{% url 'garage:new' %}?kind=service">＋ Обслуживание</a><a class="btn secondary" href="{% url 'garage:new' %}?kind=meter">Пробег</a></div>
+{% for a in alerts %}<p class="notice error"><a href="{% url 'garage:edit' a.pk %}">Пора проверить · {{ a.get_kind_display }} · {{ a.note|truncatechars:52 }} →</a></p>{% endfor %}
+<div class="grid space">
+<section><h2>Журнал</h2>
+{% for e in rows %}<a class="journal-row" href="{% url 'garage:edit' e.pk %}">
+<div><b>{{ e.get_kind_display }} {{ e.station }}</b>
+<small>{{ e.day|date:"d.m.Y" }}{% if e.odometer != None %} · {{ e.odometer }} км{% endif %}</small>
+{% if e.kind == "fuel" %}<small>{{ e.litres|num:6 }} л{% if e.full %} · полный бак{% endif %}{% if e.price != None %} · {{ e.price|rub }}/л{% endif %}</small>{% endif %}
+{% if e.note %}<p>{{ e.note|truncatechars:100 }}</p>{% endif %}
+{% if not e.settled and e.due or not e.settled and e.next_km %}<small>Напомнить {% if e.due %}{{ e.due|date:"d.m.Y" }}{% endif %}{% if e.next_km %} · {{ e.next_km }} км{% endif %}</small>{% endif %}</div><b>{{ e.paid|rub }}</b></a>
+{% empty %}<p>Внесите первую заправку или запись об обслуживании. Чек не обязателен.</p>{% endfor %}</section>
+<aside class="card side"><h2>С начала учёта</h2><p>Одометр · {{ stats.km|default_if_none:"—" }} км</p>
+<p>Пройдено · {{ stats.distance|default_if_none:"—" }} км</p>
+{% if stats.known and not stats.inconsistent %}<p>Доставка · {{ stats.work }} км<br>Личные · {{ stats.personal }} км</p>{% endif %}
+{% if stats.unknown %}<p>Не распределено · {{ stats.unknown }} км</p>{% endif %}
+{% if stats.bad_split %}<p class="error">Для разбивки проверьте начальный пробег и километры доставки.</p>{% endif %}
+<p>Оплачено по записям · {{ stats.paid|rub }}</p><p>Из них топливо · {{ stats.fuel|rub }}</p>
+<p>Оплачено на км · {{ stats.cost|rub }}</p>
+<p>Расход · {{ stats.burn|num }} л/100 км</p>
+<small>Последний интервал между полными баками с показаниями одометра. Нужны литры всех заправок внутри интервала.</small>
+{% if stats.inconsistent %}<p class="error">Проверьте последовательность пробега.</p>{% endif %}
+<a href="{% url 'desk:memo' %}">Добавить файл из Obsidian</a></aside></div>{% endblock %}

@@ -1,4 +1,5 @@
 from django import template
+from django.utils.html import format_html
 
 from ..finance import calculate, summarize, total
 from ..models import Shift
@@ -35,7 +36,7 @@ def num(value, places=2):
 
 @register.filter
 def rub(value):
-    return num(value) + " ₽" if value is not None else "—"
+    return format_html('<span class="money">{} ₽</span>', num(value)) if value is not None else "—"
 
 
 @register.filter

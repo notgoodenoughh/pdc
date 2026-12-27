@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.urls import include, path
 
-from . import views
+from . import views, sync, extra
 
 def module_routes(modules):
     return [path(prefix + "/", include((package + ".urls", prefix)))
@@ -9,6 +9,12 @@ def module_routes(modules):
 
 
 urlpatterns = [
+    path("system/", extra.system, name="system"),
+    path("organizer.json", extra.export),
+    path("capture/", sync.asset, {"name": "capture"}),
+    path("pdc.js", sync.asset, {"name": "pdc.js"}),
+    path("sw.js", sync.asset, {"name": "sw.js"}),
+    path("sync/", sync.sync),
     path("login/", views.signin, name="login"),
     path("logout/", views.signout, name="logout"),
     path("", views.workspace, name="home"),

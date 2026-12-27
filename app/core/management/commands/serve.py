@@ -9,5 +9,5 @@ class Command(BaseCommand):
 
     def handle(self, port, **options):
         self.stdout.write(f"PDC — http://127.0.0.1:{port}/   Ctrl+C для остановки")
-        serve(get_wsgi_application(), host="127.0.0.1", port=port, max_request_body_size=131072)
+        serve(get_wsgi_application(), host="127.0.0.1", port=port, max_request_body_size=6291456)
 

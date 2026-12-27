@@ -47,7 +47,7 @@ def pack(entries):
 
 def bundle():
     entries = [(p, p.as_posix()) for p in sorted(Path("app").rglob("*"))
-               if p.suffix in (".html", ".py") and not p.name.startswith(".")]
+               if p.suffix in (".html", ".py", ".js") and not p.name.startswith(".")]
     entries.append((Path("requirements.txt"), "requirements.txt"))
     entries += [(Path("ops") / f, "ops/" + f) for f in SERVER]
     for line in Path("requirements.txt").read_text().splitlines():

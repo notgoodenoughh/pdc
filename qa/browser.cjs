@@ -146,6 +146,7 @@ await page.goto(url)
 assert(page.url().includes('/login/'))
 await enter()
 await verify()
+if(process.argv.includes("--mobile"))await require("./mobile.cjs")({page,url,start,stop,iphone})
 console.log('PASS',iphone?'WebKit iPhone':'Chrome','restart, backup + restore')
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)server.kill()})

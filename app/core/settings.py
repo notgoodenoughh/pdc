@@ -20,7 +20,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": DATA / "pdc.sqlite3",
                          "OPTIONS": {"timeout": 5, "transaction_mode": "IMMEDIATE"}}}
 # Пакет приложения, префикс URL, название. В urls.py модуля нужен путь с именем home.
-MODULES = (("delivery", "delivery", "Яндекс Доставка"),)
+MODULES = (("delivery", "delivery", "Яндекс Доставка"),
+           ("desk", "desk", "Дела"), ("garage", "garage", "Авто"))
+FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024**2
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
 INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "django.contrib.messages", "core",
                   *(package for package, _, _ in MODULES)]

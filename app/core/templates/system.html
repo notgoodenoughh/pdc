@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<section class="narrow side"><h1>Сервер</h1>
+<p>Приложение отвечает · {{ host }}</p>
+<p>Свободно · {{ free }} ГиБ</p>
+{% if uptime != None %}<p>Устройство работает · {{ uptime }} ч</p>{% endif %}
+<p>Аккумулятор · {{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}</p>
+{% if charge != None %}<p>Заряд · {{ charge }}%</p>{% endif %}
+{% if power %}<p>Состояние · {{ power }}</p>{% endif %}
+{% if vault %}<a href="/data/#vault">{{ vault.warning|default:"Автокопия подтверждена" }} {{ vault.date|default:"" }}</a>{% endif %}
+<a href="/system/">Обновить</a></section>{% endblock %}

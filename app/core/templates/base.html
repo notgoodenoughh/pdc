@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Рабочее пространство{% endblock %} · PDC</title>
-<style>{% include "style.html" %}</style></head>
-<body>
+<style>{% include "style.html" %}{% include "mobile.css.html" %}[hidden]{display:none!important}</style>
+{% if request.user.is_authenticated %}<script defer src="/pdc.js"></script>{% endif %}</head>
+<body{% if request.user.is_authenticated %} class="signed"{% endif %}>
 <header><div class="wrap bar">
 <a class="logo" href="{% url 'home' %}"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#115d57"/><path d="M8 23V10h11a5 5 0 010 10h-6v-5h6" fill="none" stroke="#dcffc2" stroke-width="3" stroke-linecap="round"/></svg>PDC</a>
 {% if request.user.is_authenticated %}
@@ -13,10 +14,12 @@
 <a href="{% url 'data' %}" {% if current == 'data' %}aria-current="page"{% endif %}>Данные</a>
 <a href="{% url 'settings' %}" {% if current == 'settings' %}aria-current="page"{% endif %}>Настройки</a>
 {% endwith %}</nav>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти ↗</button></form>
+<div class="toptools"><button id="eye" type="button" class="plain eye" aria-label="Скрыть суммы" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти ↗</button></form></div>
 {% else %}<span>Personal Data Center</span>{% endif %}
 </div></header>
 <main class="wrap">
+{% if request.user.is_authenticated %}{% include "actions.html" %}{% endif %}
 {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}
 </main></body></html>

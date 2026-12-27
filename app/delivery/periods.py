@@ -1,14 +1,6 @@
 from calendar import monthrange
 from datetime import date, timedelta
-from zoneinfo import ZoneInfo
-
-from django.utils import timezone
-from core.models import Workspace
-
-
-def today():
-    workspace = Workspace.objects.filter(pk=1).first()
-    return timezone.localdate(timezone=ZoneInfo(workspace.zone if workspace else "Europe/Moscow"))
+from core.dates import today
 
 
 def bounds(query):

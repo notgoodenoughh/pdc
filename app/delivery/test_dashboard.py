@@ -77,5 +77,6 @@ class Dashboard(TestCase):
         Scenario.objects.create(name="Б", amount=150, shifts=2, **fields)
         Scenario.objects.create(name="Черновик", **fields)
         result = self.client.get(f"/delivery/plans/?base={base.pk}")
-        self.assertContains(result, "+200 ₽")
+        self.assertContains(result, '200 ₽')
+        self.assertIn(D(200), [row.delta for row in result.context["rows"]])
         self.assertFalse(Shift.objects.exists())

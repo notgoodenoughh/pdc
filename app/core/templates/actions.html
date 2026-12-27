@@ -1,0 +1,20 @@
+<div class="quickbar"><a class="plain" href="/capture/">Без сети</a><button type="button" data-open>＋ Добавить</button></div>
+<nav class="mobiletabs" aria-label="Быстрые действия">
+<a href="/" {% if request.path == "/" %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Сегодня</a>
+<a href="/desk/" {% if '/desk/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="m3 7 2 2 4-5M12 7h9M3 16l2 2 4-5M12 16h9"/></svg>Дела</a>
+<button class="plus" data-open type="button" aria-label="Добавить">＋</button>
+<a href="/garage/" {% if '/garage/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 11 6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V20M19 18V20"/></svg>Авто</a>
+<button class="plain" data-open="more" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h1m6 0h1m6 0h1" stroke-width="4"/></svg>Ещё</button></nav>
+<dialog id="addbox" aria-labelledby="box-title">
+<div class="row"><h2 id="box-title">Добавить</h2><button class="plain" data-close aria-label="Закрыть">✕</button></div>
+<div class="shortcuts" id="create">
+<a href="/desk/new/">Во входящие</a><a href="/desk/task/">Задачу</a>
+<a href="/delivery/new/">Смену</a><a href="/delivery/payment/">Платёж</a>
+<a href="/garage/new/">Заправку</a><a href="/garage/new/?kind=service">Обслуживание</a>
+<a href="/garage/new/?kind=meter">Пробег</a><a href="/capture/">Ввод без сети</a></div>
+<div id="more" hidden><div class="shortcuts">
+{% for href,label in modules %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+<a href="/data/">Данные</a><a href="/settings/">Настройки</a><a href="/system/">Сервер</a>
+<a href="/capture/">Ввод без сети</a><a href="/garage/profile/">Карточка авто</a></div></div></dialog>
+<output id="sync"></output>
+<noscript><a href="/desk/">Дела</a> · <a href="/garage/">Авто</a> · <a href="/delivery/">Доставка</a> · <a href="/data/">Данные</a> · <a href="/settings/">Настройки</a></noscript>

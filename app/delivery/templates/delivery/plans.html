@@ -9,7 +9,7 @@
 <button>Сравнить</button>{% if baseline %}<a href="{% url 'delivery:plans' %}">Сбросить</a>{% endif %}</form>{% endif %}
 {% if rows %}<div class="scroll"><table>
 <thead><tr><th>Вариант</th>{% if baseline %}<th>Разница</th>{% endif %}<th>Смен</th><th>Остаток</th><th>Без бонусов</th><th>После износа</th><th>За час</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><a href="#p{{ r.item.pk }}">{{ r.item.name }}</a></td>{% if baseline %}<td>{% if r == baseline %}База{% else %}{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}{% endif %}</td>{% endif %}<td>{{ r.count }}</td><td>{{ r.sum_result|rub }}</td><td>{{ r.sum_without|rub }}</td><td>{{ r.sum_profit|rub }}</td><td>{{ r.hourly|rub }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
+<tbody>{% for r in rows %}<tr><td><a href="#p{{ r.item.pk }}">{{ r.item.name }}</a></td>{% if baseline %}<td>{% if r == baseline %}База{% else %}<span class="money">{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}</span>{% endif %}</td>{% endif %}<td>{{ r.count }}</td><td>{{ r.sum_result|rub }}</td><td>{{ r.sum_without|rub }}</td><td>{{ r.sum_profit|rub }}</td><td>{{ r.hourly|rub }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
 {% for r in rows %}
 <section id="p{{ r.item.pk }}"><h2>{{ r.item.name }}</h2>
 <p>{{ r.item.shifts }} смен/нед. × {{ r.item.weeks }} нед. + {{ r.item.additional }} смен · {{ r.sum_minutes|clock }} · {{ r.sum_km|num }} км · заказов {{ r.sum_orders|default_if_none:"—" }}</p>
@@ -17,7 +17,7 @@
 <div class="line">Топливо<b>{{ r.sum_fuel|rub }}</b></div>
 <div class="line">Остаток за смену<b>{{ r.result|rub }}</b></div>
 <div class="line">Остаток за период<b>{{ r.sum_result|rub }}</b></div>
-{% if baseline and r != baseline %}<div class="line">Разница с «{{ baseline.item.name }}»<b>{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}</b></div>{% endif %}
+{% if baseline and r != baseline %}<div class="line">Разница с «{{ baseline.item.name }}»<b><span class="money">{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}</span></b></div>{% endif %}
 <div class="line">Экономическая прибыль<b>{{ r.sum_profit|rub }}</b></div>
 {% if r.result == None %}<p class="notice">Не хватает данных для прогноза. Проверьте комиссии, налог, вывод, расходы и топливо.</p>{% endif %}
 {% if r.item.goal != None %}<div class="line">Цель · {{ r.item.goal|rub }}<b>Разница {{ r.gap|rub }}</b></div>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow">
+<div class="row"><h2>{{ title }}</h2><a href="{% url back %}">Назад</a></div>
+<form method="post" class="journal" enctype="multipart/form-data"{% if not form.instance.pk and not request.GET.memo %} data-capture="{{ kind }}"{% endif %}>{% csrf_token %}
+{% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}{{ form.non_field_errors }}
+{% if kind == "memo" and form.instance.pk and form.instance.filename %}<a href="{% url 'desk:file' form.instance.pk %}">Скачать · {{ form.instance.filename }}</a>{% endif %}
+{% if kind == "car" %}<p>Достаточно того, что знаете. Пробег после начала учёта добавляйте в журнал.</p>{% endif %}
+{% for f in form.visible_fields %}
+{% if f.name == "litres" %}<div id="fillup">{% endif %}
+{% if f.name == "work_km" %}<details {% if form.errors or form.instance.work_km != None %}open{% endif %}><summary>Разделить пробег</summary>{% endif %}
+{% if f.name == "due" and kind == "car-entry" %}</details><details {% if form.errors or form.instance.due or form.instance.next_km %}open{% endif %}><summary>Напоминание по дате или пробегу</summary>{% endif %}
+{% if f.name == "engine" %}<details {% if form.errors %}open{% endif %}><summary>Двигатель, топливо и другие данные</summary>{% endif %}
+<div>{{ f.errors }}{% if f.field.widget.input_type == "checkbox" %}<label>{{ f }} {{ f.label }}</label>{% else %}{{ f.label_tag }}{{ f }}{% endif %}</div>
+{% if f.name == "full" %}</div>{% endif %}
+{% endfor %}
+{% if kind == "car" or kind == "car-entry" %}</details>{% endif %}
+{% if kind == "memo" %}<small>Заметка Obsidian из .md откроется как текст. Оригинал сохранится целиком. Для вложений нужна связь.</small>{% endif %}
+{% if kind == "car-entry" %}<small>В журнале авто. Не дублируйте расход в смене.</small>{% endif %}
+<button>Сохранить</button>
+</form></section>{% endblock %}
