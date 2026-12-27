@@ -32,6 +32,19 @@ if test -d "$PREFIX/var/service/pdc-web"; then sv status "$PREFIX/var/service/pd
     return ok, temp, available, uptime, web
 
 
+def record():
+    # Каждый запуск независим. Сон или перезапуск ПК остаются видимыми пропусками.
+    now = datetime.now(timezone.utc)
+    values = sample()
+    with REPORT.open("a", encoding="ascii", newline="") as out:
+        writer = csv.writer(out)
+        if not out.tell():
+            writer.writerow(["epoch", "utc", "https", "battery_C", "available_KiB", "uptime", "web"])
+        writer.writerow([int(now.timestamp()), now.isoformat(), *values])
+    if not values[0]:
+        raise SystemExit(1)
+
+
 def report():
     with REPORT.open(encoding="ascii") as f:
         rows = list(csv.DictReader(f))
@@ -73,8 +86,18 @@ def daily():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["once", "watch", "report", "daily", "tail-watch", "tail-report"])
+    parser.add_argument("action", choices=["once", "watch", "report", "daily", "tail-watch", "tail-report", "record"])
+    parser.add_argument("--series", type=int)
     args = parser.parse_args()
+    if args.series is not None:
+        if args.action not in ("record", "report"):
+            parser.error("--series: record / report")
+        REPORT = ROOT / f"watch-{args.series}.csv"
+    if args.action == "record":
+        if args.series is None:
+            parser.error("record: --series")
+        record()
+        raise SystemExit(0)
     if args.action.startswith("tail-"):
         REPORT = ROOT / "watch-extension.csv"
         LENGTH = 2 * 3600
