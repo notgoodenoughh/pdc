@@ -1,10 +1,19 @@
-const {chromium}=require('playwright')
+const {chromium,webkit,devices}=require('playwright')
+const iphone=process.argv.includes('--iphone')
 const {execFileSync,spawn}=require('child_process'),fs=require('fs'),path=require('path'),assert=require('assert'),{once}=require('events')
 fs.mkdirSync('private',{recursive:true})
 const root=fs.mkdtempSync(path.resolve('private/qa-')),pw=require('crypto').randomBytes(20).toString('hex')
 const py=path.resolve('.venv/Scripts/python.exe'), url='http://127.0.0.1:18765'
 let server,browser
 process.env.PDC_DATA=root
+const marker=path.join(root,'success.json')
+if(iphone){
+  process.env.PYTHONPATH=root
+  process.env.DJANGO_SETTINGS_MODULE='qa_settings'
+  fs.writeFileSync(path.join(root,'qa_settings.py'),'from core.settings import *\nVAULT_STATE=DATA\n')
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+  fs.writeFileSync(marker,JSON.stringify({name:stamp+'-'+'e'.repeat(64)+'.age',sha256:'f'.repeat(64)}))
+}
 function manage(...args){execFileSync(py,['app/manage.py',...args])}
 async function start(){
 server=spawn(py,['app/manage.py','serve','--port','18765'],{stdio:'inherit'})
@@ -18,8 +27,8 @@ process.env.QA_PASS=pw
 manage('shell','-c','import os;from django.contrib.auth.models import User;User.objects.create_user("owner",password=os.environ["QA_PASS"])')
 delete process.env.QA_PASS
 await start()
-browser=await chromium.launch({channel:'chrome',headless:true})
-let page=await browser.newPage({viewport:{width:390,height:844}})
+browser=iphone?await webkit.launch():await chromium.launch({channel:'chrome',headless:true})
+let page=await browser.newPage(iphone?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:390,height:844}})
 page.setDefaultTimeout(4000)
 async function enter(){
 await page.goto(url)
@@ -29,6 +38,7 @@ await page.click('button')
 await page.waitForSelector('textarea')
 }
 await enter()
+assert((await page.innerText('.overview')).includes('пока нет смен'))
 await page.fill('textarea','Тест сохранения')
 await page.click('button:text("Сохранить")')
 await page.waitForSelector('[role=status]')
@@ -41,12 +51,18 @@ if(route=='/'&&width==390)await page.screenshot({path:'private/mobile.png'})
 }}
 await page.fill('#id_title','Тест PDC')
 await page.click('button:text("Сохранить")')
+await page.waitForSelector('[role=status]')
 await page.goto(url+'/delivery/parameters/')
 await page.fill('#id_price','60,00')
 await page.fill('#id_burn','11')
 await page.fill('#id_wear','3')
 await page.click('button:text("Сохранить")')
-await page.goto(url+'/delivery/new/')
+await page.waitForURL(url+'/delivery/')
+await page.goto(url)
+await page.setViewportSize({width:390,height:844})
+await page.locator('.record')[iphone?'tap':'click']()
+await page.waitForSelector('#id_amount')
+assert((await page.innerText('body')).includes('Параметры от'))
 assert.equal(await page.inputValue('#id_basis'),'net')
 await page.fill('#id_amount','2350')
 await page.fill('#id_orders','8')
@@ -56,11 +72,38 @@ await page.check('#id_zeros')
 await page.click('button:text("Сохранить смену")')
 await page.waitForSelector('.metric')
 assert((await page.innerText('.metric')).replace(/\s/g,'').includes('1690₽'))
+await page.goto(url)
+for (const width of [320,375,390,430,1280]){
+ await page.setViewportSize({width,height:844})
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'home '+width)
+ assert(await page.locator('.record').evaluate(e=>e.getBoundingClientRect().height>=44))
+ assert((await page.innerText('.totals strong')).replace(/\s/g,'').includes('1690₽'))
+ if(iphone && width===390)await page.screenshot({path:'private/iphone-home.png', fullPage:true})
+ if(!iphone && width===1280)await page.screenshot({path:'private/desktop-home.png',fullPage:true})
+}
+await page.setViewportSize({width:390,height:844})
+if(iphone){
+ assert.equal(await page.locator('.caution').count(),0)
+ fs.writeFileSync(marker,JSON.stringify({name:'20200101T010000Z-'+'e'.repeat(64)+'.age',sha256:'f'.repeat(64)}))
+ await page.reload()
+ assert((await page.innerText('.caution')).includes('просрочена'))
+ await page.screenshot({path:'private/iphone-warning.png'})
+ await page.locator('.caution').tap()
+ await page.waitForSelector('#vault')
+ await page.goto(url)
+}
+await page.locator('.latest')[iphone?'tap':'click']()
+await page.waitForSelector('.metric')
+await page.goto(url)
+await page.locator('.report-link')[iphone?'tap':'click']()
+await page.waitForSelector('.metrics')
+assert((await page.innerText('.metrics')).replace(/\s/g,'').includes('1690₽'))
 await page.goto(url+'/delivery/new/')
 await page.fill('#id_amount','1350')
 await page.locator('summary').filter({hasText:'Бонусы и расходы'}).click()
 await page.fill('#id_bonus','1400')
 await page.click('button:text("Сохранить смену")')
+await page.waitForSelector('.errorlist')
 assert(await page.locator('#id_bonus').isVisible())
 assert.equal(await page.inputValue('#id_amount'),'1350')
 assert((await page.innerText('body')).includes('бонус превышает итог'))
@@ -103,7 +146,7 @@ await page.goto(url)
 assert(page.url().includes('/login/'))
 await enter()
 await verify()
-console.log('PASS Chrome, restart, backup + restore')
+console.log('PASS',iphone?'WebKit iPhone':'Chrome','restart, backup + restore')
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)server.kill()})
 

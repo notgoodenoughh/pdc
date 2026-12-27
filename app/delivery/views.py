@@ -1,4 +1,6 @@
 import csv
+from zoneinfo import ZoneInfo
+from core.models import Workspace
 from datetime import date
 from decimal import Decimal as D
 from django.contrib import messages
@@ -7,7 +9,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from .finance import calculate, forecast, summarize, ratio, precise
+from .finance import calculate, forecast, summarize, ratio, precise, less
 from .forms import ShiftForm, DefaultsForm, ScenarioForm, PaymentForm, PARAMS
 from .models import Shift, Defaults, Payment, Scenario
 from .periods import bounds, today
@@ -58,10 +60,19 @@ def detail(request, pk):
 
 def shift(request, pk=None):
     item = get_object_or_404(Shift, pk=pk) if pk else None
-    initial = {} if pk else dict(preset(), day=today())
+    initial = {}
+    saved_on = None
+    if not pk:
+        params = parameters()
+        initial = {key: getattr(params, key) for key in PARAMS.split()}
+        initial["day"] = today()
+        if params.revision and request.method == "GET":
+            zone = Workspace.objects.filter(pk=1).values_list("zone", flat=True).first()
+            saved_on = params.updated.astimezone(ZoneInfo(zone or "Europe/Moscow")).date()
     form = ShiftForm(request.POST if request.method == "POST" else None, instance=item, initial=initial)
     return editor(request, form, "Изменить смену" if pk else "Записать смену",
                   lambda s: url("detail", s.pk), url("detail", pk) if pk else url("home"), quick=True,
+                  saved_on=saved_on,
                   intro="Дневной итог укажите один раз. Для черновика достаточно даты.")
 
 
@@ -100,7 +111,11 @@ def archive(request, kind, pk):
 
 def plans(request):
     rows = [forecast(p) for p in Scenario.objects.all()]
-    return render(request, "delivery/plans.html", {"rows": rows})
+    baseline = next((r for r in rows if str(r.item.pk) == request.GET.get("base")), None)
+    if baseline:
+        for row in rows:
+            row.delta = less(row.sum_result, baseline.sum_result)
+    return render(request, "delivery/plans.html", {"rows": rows, "baseline": baseline})
 
 
 @precise

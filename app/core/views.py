@@ -19,6 +19,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST, require_http_methods
 
 from storage import snapshot
+from .backup_status import backup_status
 from .models import LoginWindow, Workspace
 
 
@@ -103,6 +104,7 @@ def edit(request, form_class, page):
     return render(request, page + ".html", {
         "form": form, "space": obj, "conflict": status == 409,
         "today": timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date(),
+        "vault": backup_status(timezone.now(), obj.zone) if page == "home" else None,
         "updated": timezone.localtime(obj.updated, ZoneInfo(obj.zone)).strftime("%d.%m.%Y · %H:%M"),
     }, status=status)
 
@@ -119,7 +121,9 @@ def preferences(request):
 
 def data(request):
     latest = max((settings.DATA / "backups").glob("pdc-*.sqlite3"), default=None)
-    return render(request, "data.html", {"latest": latest})
+    zone = Workspace.objects.filter(pk=1).values_list("zone", flat=True).first()
+    return render(request, "data.html", {"latest": latest,
+                                         "vault": backup_status(timezone.now(), zone or settings.TIME_ZONE)})
 
 
 @require_POST

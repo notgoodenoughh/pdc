@@ -1,0 +1,81 @@
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal as D
+from pathlib import Path
+import json
+import tempfile
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from core.backup_status import backup_status
+from core.models import Workspace
+from .models import Shift, Scenario, Payment
+
+
+class Dashboard(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("owner"))
+        self.now = datetime(2026, 12, 31, 22, tzinfo=timezone.utc)
+        self.day = date(2027, 1, 1)
+        self.values = dict(amount=800, extra=100, minutes=60, km=0, withdrawal=0, bonus=0)
+
+    def home(self):
+        from django.utils import timezone as tz
+        with patch("core.views.timezone", wraps=tz) as clock:
+            clock.now.return_value = self.now
+            return self.client.get("/")
+
+    def test_calendar_and_last(self):
+        old = Shift.objects.create(day=date(2026, 12, 31), **self.values)
+        Shift.objects.create(day=self.day, archived=True, **self.values)
+        Shift.objects.create(day=date(2027, 1, 2), **self.values)
+        page = self.home()
+        self.assertContains(page, "пока нет смен")
+        self.assertContains(page, f'/delivery/shift/{old.pk}/')
+        self.assertContains(page, 'from=2027-01-01&amp;to=2027-01-01')
+        Workspace.objects.update(zone="UTC")
+        self.assertContains(self.home(), "700 ₽")
+
+    def test_one_cohort(self):
+        Shift.objects.create(day=self.day, **self.values)
+        Shift.objects.create(day=self.day, **(self.values | {"amount": 0, "minutes": 180}))
+        draft = Shift.objects.create(day=self.day, amount=9999)
+        Payment.objects.create(day=self.day, amount=9000, kind="fuel")
+        Scenario.objects.create(name="не факт", amount=8888)
+        page = self.home()
+        for value in ("600 ₽", "800 ₽", "200 ₽", "150 ₽", "Учтено смен 2 из 3",
+                      "Черновик", f"/delivery/shift/{draft.pk}/edit/"):
+            self.assertContains(page, value)
+
+    def test_status(self):
+        with tempfile.TemporaryDirectory() as folder, self.settings(VAULT_STATE=Path(folder)):
+            path = Path(folder) / "success.json"
+            for value in (None, "{}", "{", "null"):
+                if value:
+                    path.write_text(value)
+                self.assertContains(self.home(), "Автокопия не подтверждена")
+            def status(age):
+                stamp = (self.now - age).strftime("%Y%m%dT%H%M%SZ")
+                path.write_text(json.dumps(dict(name=stamp+"-"+"a"*64+".age",
+                                                sha256="d"*64, link="hidden")))
+                return backup_status(self.now, "Europe/Moscow")
+            self.assertTrue(status(timedelta(seconds=-1))["warning"])
+            self.assertFalse(status(timedelta(hours=24, minutes=59))["warning"])
+            self.assertContains(self.home(), "31.12.2026 в 00:01")
+            (Path(folder) / "last-error").touch()
+            self.assertContains(self.home(), "Ошибка отправки")
+            status(timedelta(hours=25))
+            self.assertContains(self.home(), "Автокопия просрочена")
+            self.assertNotContains(self.client.get("/data/"), "dddddddddddd")
+            self.client.logout()
+            self.assertEqual(self.home().status_code, 302)
+
+    def test_comparison(self):
+        fields = dict(km=D(0), bonus=D(0), extra=D(0), withdrawal=D(0))
+        base = Scenario.objects.create(name="А", amount=100, **fields)
+        Scenario.objects.create(name="Б", amount=150, shifts=2, **fields)
+        Scenario.objects.create(name="Черновик", **fields)
+        result = self.client.get(f"/delivery/plans/?base={base.pk}")
+        self.assertContains(result, "+200 ₽")
+        self.assertFalse(Shift.objects.exists())

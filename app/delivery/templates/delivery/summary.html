@@ -1,0 +1,25 @@
+{% load delivery_ui %}
+<div class="overview">
+<div class="balance">
+{% include "art.html" %}
+<div class="totals">
+<div>Яндекс Доставка · {{ today|date:"F"|lower }}</div>
+<h2>После топлива и расходов</h2>
+<strong>{{ s.sums.result|rub }}</strong>
+{% if s.n %}<div>Учтено смен {{ s.done }} из {{ s.n }}{% if s.estimates %} · оценок {{ s.estimates }}{% endif %}</div>
+{% else %}<div>В этом месяце пока нет смен</div>{% endif %}
+</div></div>
+{% if s.done %}<div class="facts">
+<div>После удержаний<b>{{ net|rub }}</b></div>
+<div>Расходы смен<b>{{ costs|rub }}</b></div>
+<div>За час{% if s.timed != s.done %} · {{ s.timed }}/{{ s.done }}{% endif %}<b>{{ s.hourly|rub }}</b></div>
+</div>{% endif %}
+<a class="report-link" href="{% url 'delivery:home' %}?period=custom&amp;from={{ first|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">Отчёт за {% if first != today %}1–{% endif %}{{ today|date:"j E" }} <span>→</span></a>
+</div>
+{% if last %}<a class="latest" href="{% if last.result == None %}{% url 'delivery:edit' last.item.pk %}{% else %}{% url 'delivery:detail' last.item.pk %}{% endif %}">
+<div><small>Последняя смена · № {{ last.item.pk }}</small>
+<b>{{ last.item.day|date:"j E Y" }}</b>
+<small>{{ last.minutes|clock }} · {{ last.km|num }} км{% if last.orders != None %} · заказов {{ last.orders }}{% endif %}</small></div>
+<div>{% if last.result == None %}<b>Черновик</b><small>Дополнить →</small>{% else %}
+<b {% if last.result < 0 %}class="negative"{% endif %}>{% if last.estimated %}≈ {% endif %}{{ last.result|rub }}</b>
+<small>Открыть →</small>{% endif %}</div></a>{% endif %}

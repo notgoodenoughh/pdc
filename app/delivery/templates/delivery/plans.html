@@ -3,9 +3,13 @@
 <section><h2>Сравнение сценариев</h2>
 <p>Прогноз не меняет смены. Для варианта с другим графиком сделайте копию сценария.</p>
 <div class="actions"><a class="btn" href="{% url 'delivery:plan' %}">Создать</a><a class="btn secondary" href="{% url 'delivery:plan' %}?history=1">Из истории</a></div>
+{% if rows|length > 1 %}<form method="get" class="actions">
+<label for="base">Сравнить остаток за период с</label>
+<select id="base" name="base">{% for r in rows %}<option value="{{ r.item.pk|stringformat:'d' }}"{% if r == baseline %} selected{% endif %}>{{ r.item.name }} · № {{ r.item.pk }}</option>{% endfor %}</select>
+<button>Сравнить</button>{% if baseline %}<a href="{% url 'delivery:plans' %}">Сбросить</a>{% endif %}</form>{% endif %}
 {% if rows %}<div class="scroll"><table>
-<thead><tr><th>Вариант</th><th>Смен</th><th>Остаток</th><th>Без бонусов</th><th>После износа</th><th>За час</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><a href="#p{{ r.item.pk }}">{{ r.item.name }}</a></td><td>{{ r.count }}</td><td>{{ r.sum_result|rub }}</td><td>{{ r.sum_without|rub }}</td><td>{{ r.sum_profit|rub }}</td><td>{{ r.hourly|rub }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
+<thead><tr><th>Вариант</th>{% if baseline %}<th>Разница</th>{% endif %}<th>Смен</th><th>Остаток</th><th>Без бонусов</th><th>После износа</th><th>За час</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><a href="#p{{ r.item.pk }}">{{ r.item.name }}</a></td>{% if baseline %}<td>{% if r == baseline %}База{% else %}{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}{% endif %}</td>{% endif %}<td>{{ r.count }}</td><td>{{ r.sum_result|rub }}</td><td>{{ r.sum_without|rub }}</td><td>{{ r.sum_profit|rub }}</td><td>{{ r.hourly|rub }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
 {% for r in rows %}
 <section id="p{{ r.item.pk }}"><h2>{{ r.item.name }}</h2>
 <p>{{ r.item.shifts }} смен/нед. × {{ r.item.weeks }} нед. + {{ r.item.additional }} смен · {{ r.sum_minutes|clock }} · {{ r.sum_km|num }} км · заказов {{ r.sum_orders|default_if_none:"—" }}</p>
@@ -13,6 +17,7 @@
 <div class="line">Топливо<b>{{ r.sum_fuel|rub }}</b></div>
 <div class="line">Остаток за смену<b>{{ r.result|rub }}</b></div>
 <div class="line">Остаток за период<b>{{ r.sum_result|rub }}</b></div>
+{% if baseline and r != baseline %}<div class="line">Разница с «{{ baseline.item.name }}»<b>{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}</b></div>{% endif %}
 <div class="line">Экономическая прибыль<b>{{ r.sum_profit|rub }}</b></div>
 {% if r.result == None %}<p class="notice">Не хватает данных для прогноза. Проверьте комиссии, налог, вывод, расходы и топливо.</p>{% endif %}
 {% if r.item.goal != None %}<div class="line">Цель · {{ r.item.goal|rub }}<b>Разница {{ r.gap|rub }}</b></div>

@@ -1,6 +1,27 @@
 from django import template
 
+from ..finance import calculate, summarize, total
+from ..models import Shift
+
 register = template.Library()
+
+
+@register.inclusion_tag("delivery/summary.html")
+def dashboard(today):
+    first = today.replace(day=1)
+    history = Shift.objects.filter(archived=False, day__lte=today)
+    rows = [calculate(item) for item in history.filter(day__gte=first)]
+    complete = [row for row in rows if row.result is not None]
+    last = rows[0] if rows else None
+    if not last:
+        previous = history.first()
+        if previous:
+            last = calculate(previous)
+    return {
+        "today": today, "first": first, "last": last, "s": summarize(rows, []),
+        "net": total(*(row.net for row in complete)),
+        "costs": total(*(row.costs for row in complete)),
+    }
 
 
 @register.filter

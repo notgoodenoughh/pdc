@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Данные{% endblock %}
 {% block content %}<div class="narrow"><h1>Данные</h1>
+{% if vault %}<section id="vault"><h2>Автокопия POCO на GitHub</h2>
+{% if vault.warning %}<p role="alert" class="notice error">{{ vault.warning }}</p>{% endif %}
+{% if vault.date %}<p>Последний подтверждённый снимок от {{ vault.date }} по времени пространства.</p>{% endif %}
+<p>Учитывается только автоматическая отправка с POCO. Предупреждение появляется через 25 часов после создания снимка или при ошибке.</p>
+{% if vault.warning %}<p>Проверьте интернет на POCO и службу pdc-vault. Локальная копия останется на телефоне и не заменит внешнюю.</p>{% endif %}</section>{% endif %}
 <section><h2>Экспорт</h2><p>Скачайте блокнот и настройки пространства. Пароль и сеансы в файл не входят.</p>
 <div class="actions"><a class="btn" href="{% url 'export' 'json' %}">Скачать JSON</a><a class="btn secondary" href="{% url 'export' 'csv' %}">Скачать CSV</a></div>
 {% for href,label in modules %}{% if href == "/delivery/" %}<div class="actions"><a href="{{ href }}export/json/">Доставка · JSON</a><a href="{{ href }}export/csv/">Смены · CSV</a></div>{% endif %}{% endfor %}</section>
