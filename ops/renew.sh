@@ -6,15 +6,18 @@ cd "$root/acme"
 domain=pdc.pero-web.ru
 mode=${1:-production}
 case "$mode" in
-  staging) endpoint=https://acme-staging-v02.api.letsencrypt.org/directory ;;
-  production) endpoint=https://acme-v02.api.letsencrypt.org/directory ;;
+  staging) endpoint=https://acme-staging-v02.api.letsencrypt.org/directory
+           resolvers=1.1.1.1:53,8.8.8.8:53 ;;
+  production) endpoint=https://acme-v02.api.letsencrypt.org/directory
+              resolvers=208.67.222.222:53,208.67.220.220:53 ;;
   *) exit 2 ;;
 esac
 test -s token
 export DESEC_TOKEN="$(cat token)"
-export DESEC_TTL=3600 DESEC_PROPAGATION_TIMEOUT=600
+# После тестового выпуска кэш может хранить старый TXT до часа.
+export DESEC_TTL=3600 DESEC_PROPAGATION_TIMEOUT=4200 DESEC_POLLING_INTERVAL=15
 lego run --accept-tos --account-id pdc --server "$endpoint" --path "$PWD/$mode" \
-    --domains "$domain" --dns desec --dns.resolvers 1.1.1.1:53 --dns.resolvers 8.8.8.8:53 </dev/null
+    --domains "$domain" --dns desec --dns.resolvers "$resolvers" </dev/null
 unset DESEC_TOKEN
 cert="$mode/certificates/$domain.crt"
 key="$mode/certificates/$domain.key"
