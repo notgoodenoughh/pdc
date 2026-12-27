@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+umask 077
+cd "$HOME/pdc/current"
+export PDC_DATA="$HOME/pdc/data" PYTHONPATH="$PWD/vendor:$PWD/app" PYTHONDONTWRITEBYTECODE=1
+exec python "$HOME/pdc/bot/bot.py"

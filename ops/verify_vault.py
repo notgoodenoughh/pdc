@@ -1,4 +1,5 @@
 """Независимо скачать последний выпуск POCO и проверить восстановление на ПК."""
+import argparse
 import hashlib
 import json
 import re
@@ -19,8 +20,39 @@ def fetch(endpoint, binary=False):
         return response.read() if binary else json.load(response)
 
 
-def verify():
-    state = json.loads(run("cat pdc/auto/success.json"))
+def github_state():
+    repo = fetch("")
+    if repo.get("id") != 1512842057 or repo.get("private") is not True:
+        raise ValueError("Неверное хранилище")
+    candidates = []
+    page = 1
+    while True:
+        items = fetch(f"/releases?per_page=100&page={page}")
+        for item in items:
+            if item["draft"] or item["prerelease"]:
+                continue
+            match = re.fullmatch(r"SHA-256 ([0-9a-f]{64})", item.get("body") or "")
+            if not match:
+                continue
+            digest = match[1]
+            for asset in item["assets"]:
+                name = asset["name"]
+                if (asset["state"] == "uploaded" and
+                        re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}\.age", name) and
+                        item["tag_name"] == "backup-" + name[:16] + "-" + digest[:10]):
+                    candidates.append((name, digest))
+        if len(items) < 100:
+            break
+        page += 1
+    if not candidates:
+        raise ValueError("Не найдены завершённые копии POCO")
+    name, digest = max(candidates)
+    print("Снимок UTC", name[:16])
+    return {"name": name, "sha256": digest}
+
+
+def verify(without_phone=False):
+    state = github_state() if without_phone else json.loads(run("cat pdc/auto/success.json"))
     digest = state["sha256"]
     name = state["name"]
     if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}\.age", name):
@@ -39,4 +71,6 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--without-phone", action="store_true", help="Найти снимок в GitHub без SSH")
+    verify(parser.parse_args().without_phone)

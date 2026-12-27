@@ -1,5 +1,6 @@
 """Запускать из корня PDC локальным Python. SSH без интерактивных запросов."""
 import argparse
+from contextlib import closing
 import hashlib
 import io
 import os
@@ -135,11 +136,10 @@ def decrypt(source, target):
         db = Path(folder) / "snapshot.sqlite3"
         db.write_bytes(raw)
         restore(db, target)
-    with sqlite3.connect(target) as db:
+    with closing(sqlite3.connect(target)) as db:
         if db.execute("SELECT COUNT(*) FROM django_session").fetchone()[0]:
             raise ValueError("Восстановлены сеансы")
         db.execute("SELECT id FROM delivery_shift LIMIT 1")
-    db.close()
 
 
 def backup():
