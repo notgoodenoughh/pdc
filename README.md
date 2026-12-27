@@ -1,4 +1,6 @@
-# Personal Data Center · ядро и Яндекс Доставка
+# Personal Data Center · доставка, дела и автомобиль
+
+[Мобильное руководство](MOBILE.md) · [Карточка автомобиля](https://192.168.1.10:8443/garage/profile/) · [Входящие](https://192.168.1.10:8443/desk/new/) · [Быстрая запись](https://192.168.1.10:8443/capture/)
 
 **Рабочая установка POCO в домашней сети** — [открыть PDC](https://192.168.1.10:8443/). Выберите сертификат PDC pc. На POCO перенесён пароль владельца с Windows. Базы остаются отдельными, будущие смены пароля не синхронизируются. Старый owner.pass больше не подходит. См. [проверку входа](OPERATIONS.md#если-вход-не-проходит). Локальный start.cmd открывает другую БД.
 
@@ -65,14 +67,16 @@ $python = ".\.venv\Scripts\python.exe"
 $python = '.\.venv\Scripts\python.exe'
 & $python app/manage.py check
 & $python app/manage.py makemigrations --check --dry-run
-& $python app/manage.py test core delivery
+& $python app/manage.py test core delivery desk garage
+& $python qa/organizer.py
 & $python qa/delivery_migration.py
 & $python -m unittest -v
 & $python qa/lifecycle.py
 $env:NODE_PATH = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules"
 node qa/browser.cjs
 # Дополнительно при установленном WebKit для Playwright
-node qa/browser.cjs --iphone
+node qa/browser.cjs --iphone --mobile
+node qa/browser.cjs --mobile
 ~~~
 
 Последний тест использует локальные Node, Playwright и Chrome, свободный порт 18765, синтетические данные в private/qa-* и сохраняет private/mobile.png, private/entry.png и private/report.png. Для работы самого приложения Node не нужен.
