@@ -1,17 +1,21 @@
 <div class="quickbar"><a class="plain" href="/capture/">Без сети</a><button type="button" data-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Добавить</button></div>
 <nav class="mobiletabs" aria-label="Быстрые действия">
 <a href="/" {% if request.path == "/" %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Сегодня</a>
-<a href="/desk/" {% if '/desk/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="m3 7 2 2 4-5M12 7h9M3 16l2 2 4-5M12 16h9"/></svg>Дела</a>
+<a href="/delivery/" {% if '/delivery/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4"/></svg>Доставка</a>
 <button class="plus" data-open type="button" aria-label="Добавить" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-<a href="/garage/" {% if '/garage/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 11 6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V20M19 18V20"/></svg>Авто</a>
+<a href="/files/" {% if '/files/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10H3z"/></svg>Файлы</a>
 <button class="plain" data-open="more" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h1m6 0h1m6 0h1" stroke-width="4"/></svg>Ещё</button></nav>
-<dialog id="addbox" aria-labelledby="box-title">
+<dialog class="actionSheet" id="addbox" aria-labelledby="box-title">
 <div class="menuHead"><h2 id="box-title">Добавить</h2><button class="plain" data-close type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <div class="shortcuts" id="create">
-<a href="/desk/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Во входящие</a><a href="/desk/task/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v9H4V5h10M9 10l3 3 9-10"/></svg>Задачу</a>
-<a href="/delivery/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Смену</a><a href="/delivery/payment/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h3"/></svg>Платёж</a>
-<a href="/garage/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h12M5 21V3h9v18M5 10h9m0 3h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V8l-4-4M18 5v4h3"/></svg>Заправку</a><a href="/garage/new/?kind=service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>Обслуживание</a>
-<a href="/garage/new/?kind=meter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3zM12 15l4-5M6 13h1m5-6v1"/></svg>Пробег</a><a href="/files/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM12 17v-6m-3 3 3-3 3 3"/></svg>Файл</a><a href="/capture/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M3 9c2-2 4-3 6-3m4 0c3 0 6 1 8 3M6 13c2-2 5-3 8-2M9 17q3-3 6 0m-3 3h.1"/></svg>Ввод без сети</a></div>
+<a href="/garage/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h12M5 21V3h9v18M5 10h9m0 3h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V8l-4-4M18 5v4h3"/></svg>Заправку</a>
+<a href="/garage/new/?kind=service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>Обслуживание</a>
+<a href="/garage/new/?kind=meter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3zM12 15l4-5M6 13h1m5-6v1"/></svg>Пробег</a>
+<a href="/delivery/payment/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h3"/></svg>Платёж</a>
+<a href="/desk/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Во входящие</a>
+<a href="/desk/task/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v9H4V5h10M9 10l3 3 9-10"/></svg>Задачу</a>
+<a href="/delivery/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Смену</a>
+<a href="/files/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM12 17v-6m-3 3 3-3 3 3"/></svg>Файл</a></div>
 <div id="more" hidden><div class="shortcuts">
 {% for href,label in modules %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
 <a href="/data/">Данные</a><a href="/settings/">Настройки</a><a href="/system/">Сервер</a>

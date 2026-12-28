@@ -21,7 +21,7 @@
 <button class="star" aria-label="Избранное · {{ doc.name }}" aria-pressed="{{ doc.favorite|yesno:'true,false' }}">{% if doc.favorite %}★{% else %}☆{% endif %}</button></form>
 <div class="info"><a class="filename" href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}"><span aria-hidden="true" class="ext" data-type="{{ doc.ext }}">{{ doc.ext }}</span>{{ doc.name }}</a>
 <small>{{ doc.blob.size|filesizeformat }} · {{ doc.created|date:"d.m.Y" }}{% if doc.folder and not current %} · {{ doc.folder }}{% endif %}{% if doc.awaiting %} · ждёт копии{% endif %}</small></div>
-<details name="options"><summary aria-label="Действия с файлом {{ doc.name }}">•••</summary><div class="tools"><a href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}">Скачать</a><button type="button" class="share" data-name="{{ doc.name }}">Поделиться</button><a href="{% url 'files:edit' doc.pk %}">Изменить</a></div></details>
+<details name="options"><summary aria-label="Действия с файлом {{ doc.name }}">•••</summary><div class="tools"><a href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Скачать</span></a><button type="button" class="share" data-name="{{ doc.name }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M7 11H4v10h16V11h-3"/></svg><span>Поделиться</span></button><a href="{% url 'files:edit' doc.pk %}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg><span>Изменить</span></a></div></details>
 </div>
 {% empty %}<p>{% if q %}Совпадений нет.{% elif stars %}Отметьте файл звёздочкой.{% else %}Загрузите файл с телефона или компьютера.{% endif %}</p>{% endfor %}
 <div class="row">{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}">← Назад</a>{% endif %}{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}">Дальше →</a>{% endif %}</div>
@@ -29,4 +29,7 @@
 </section>
 <div class="capacity"><small>Занято {{ used|filesizeformat }} · свободно на устройстве {{ free|filesizeformat }}</small>
 <p><small>До 64 МиБ на файл · {% if current %}в папку «{{ current.name }}»{% else %}без папки{% endif %}</small></p>
-</div><a class="connect" href="{% url 'files:shortcut' %}">Отправка с iPhone →</a></div>{% endblock %}
+</div>
+<dialog class="actionSheet" id="fileSheet" aria-labelledby="fileTitle">
+<div class="menuHead"><h2 id="fileTitle"></h2><button class="plain" data-close type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+</dialog></div>{% endblock %}

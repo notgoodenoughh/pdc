@@ -6,22 +6,22 @@
 .journal-row small,.journal-row a{display:block}.journal-row>div{min-width:0}.journal-row .actions{margin:6px 0 0}.journal-row>b{text-align:right}
 .side p{margin-bottom:10px}.card small{display:block}
 .quickbar,.toptools{display:flex;align-items:center;gap:4px}.quickbar{justify-content:flex-end;margin-bottom:12px}
-#addbox{width:min(382px,calc(100% - 24px));max-width:none;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:19px;padding:3px 12px 9px;color:inherit;box-shadow:0 12px 46px #04282130}
-#addbox::backdrop{background:#061f285e}
+.actionSheet{width:min(382px,calc(100% - 24px));max-width:none;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:19px;padding:3px 12px 9px;color:inherit;box-shadow:0 12px 46px #04282130}
+.actionSheet::backdrop{background:#061f285e}
 .menuHead{display:flex;align-items:center;justify-content:space-between;margin:0 -6px 0 6px}
-#box-title{margin:0;font-size:17px}
-#addbox [data-close]{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;background:transparent;color:inherit}
-#addbox svg,.quickbar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-#addbox [data-close]:focus-visible{outline-offset:-6px;outline-width:2px}
-#addbox [data-close] svg{width:28px;height:28px;padding:5px;border-radius:50%;background:color-mix(in srgb,currentColor 8%,transparent)}
+.menuHead h2{margin:0;font-size:17px}
+.actionSheet [data-close]{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;background:transparent;color:inherit}
+.actionSheet svg,.quickbar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.actionSheet [data-close]:focus-visible{outline-offset:-6px;outline-width:2px}
+.actionSheet [data-close] svg{width:28px;height:28px;padding:5px;border-radius:50%;background:color-mix(in srgb,currentColor 8%,transparent)}
 .shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
-#addbox .shortcuts a{display:flex;align-items:center;min-height:46px;gap:8px;padding:6px;border-radius:0;border-top:1px solid var(--line);font-size:14px;line-height:1.2;font-weight:550;color:inherit;background:transparent;overflow-wrap:anywhere}
-#addbox .shortcuts svg{color:var(--green)}
-#addbox .shortcuts a:is(:active,:focus-visible),#addbox [data-close]:hover svg{background:color-mix(in srgb,var(--green) 12%,transparent)}
-@media(hover:hover){#addbox .shortcuts a:hover{background:color-mix(in srgb,var(--green) 8%,transparent)}}
+.actionSheet .shortcuts a{display:flex;align-items:center;min-height:46px;gap:8px;padding:6px;border-radius:0;border-top:1px solid var(--line);font-size:14px;line-height:1.2;font-weight:550;color:inherit;background:transparent;overflow-wrap:anywhere}
+.actionSheet .shortcuts svg{color:var(--green)}
+.actionSheet .shortcuts a:is(:active,:focus-visible),.actionSheet [data-close]:hover svg{background:color-mix(in srgb,var(--green) 12%,transparent)}
+@media(hover:hover){.actionSheet .shortcuts a:hover{background:color-mix(in srgb,var(--green) 8%,transparent)}}
 .quickbar [data-open]{display:inline-flex;align-items:center;gap:5px;font-size:14px;padding:8px 13px}
-@media(max-width:850px){#addbox{margin:auto auto calc(10px + env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))}}
-@media(max-width:360px){#addbox{padding-inline:8px}.shortcuts{column-gap:4px}#addbox .shortcuts a{gap:4px;padding-inline:3px;font-size:13px}}
+@media(max-width:850px){.actionSheet{margin:auto auto calc(10px + env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))}}
+@media(max-width:360px){.actionSheet{padding-inline:8px}.shortcuts{column-gap:4px}.actionSheet .shortcuts a{gap:4px;padding-inline:3px;font-size:13px}}
 .eye{padding:10px;display:grid;place-items:center;min-height:44px;min-width:44px}
 .masked .money{font-size:0!important}.masked .money .money{display:none}.masked .money:after{font-size:16px;content:"••••"}
 .masked input[inputmode=decimal]{-webkit-text-security:disc;color:transparent;text-shadow:0 0 9px #54676c}
@@ -50,4 +50,17 @@ nav a,.plain,p,small,.desk .facts{color:#bbced0}
 button,.btn,.mobiletabs .plus svg{background:#126c59;color:white}
 .btn.secondary,.secondary,nav [aria-current],.mobiletabs a[aria-current],.masked .eye,.desk .latest:hover,.desk .report-link:hover{background:#234740;color:#adf2d6}
 .errorlist,.error{background:#482a25;color:#ffcec4}.error a{color:#ffcec4}
+}
+
+body:has(.actionSheet[open]){overflow:hidden}
+.actionSheet{background:var(--sheet,white)}
+.actionSheet #create a:nth-last-child(-n+2){border:0;border-radius:12px;padding-left:10px;background:color-mix(in srgb,var(--green) 9%,transparent);color:var(--green);font-weight:650}
+.actionSheet #create a:active,.mobiletabs :is(a,button:not(.plus)):active{background:color-mix(in srgb,var(--green) 17%,transparent)}
+@media(max-width:850px){
+html:has(.mobiletabs){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.mobiletabs a[aria-current] svg{stroke-width:2.2}
+}
+@media(prefers-reduced-motion:no-preference){
+.actionSheet[open]{animation:sheetIn 150ms ease-out}
+@keyframes sheetIn{from{transform:translateY(12px);opacity:0}}
 }

@@ -16,7 +16,7 @@ for(const button of document.querySelectorAll('[data-open]')){
   }
 }
 if(box){
-  $('[data-close]').onclick=()=>box.close()
+  box.querySelector('[data-close]').onclick=()=>box.close()
   box.onclick=e=>{if(e.target===box)box.close()}
 }
 for(const copy of document.querySelectorAll('[data-copy]')){
@@ -31,6 +31,36 @@ for(const copy of document.querySelectorAll('[data-copy]')){
 const uploader=$('#uploader')
 if(uploader){
   const picker=$('#picker'),status=$('#feedback'),bar=$('#transfer')
+  const shortcut=$('#create a[href="/files/"]')
+  if(shortcut)shortcut.onclick=e=>{
+    e.preventDefault()
+    box.close()
+    if(!picker.disabled)picker.click()
+    else status.scrollIntoView({block:'center'})
+  }
+  const sheet=$('#fileSheet')
+  if(sheet){
+    sheet.querySelector('[data-close]').onclick=()=>sheet.close()
+    sheet.onclick=e=>{
+      if(e.target===sheet||e.target.closest('a'))sheet.close()
+    }
+    for(const trigger of document.querySelectorAll('.item summary')){
+      trigger.onclick=e=>{
+        if(!matchMedia('(max-width:850px)').matches)return
+        e.preventDefault()
+        const menu=trigger.parentElement
+        menu.open=false
+        const actions=menu.querySelector('.tools')
+        $('#fileTitle').textContent=actions.querySelector('.share').dataset.name
+        sheet.append(actions)
+        sheet.onclose=()=>{
+          menu.append(actions)
+          trigger.focus({preventScroll:true})
+        }
+        sheet.showModal()
+      }
+    }
+  }
   picker.onchange=()=>uploadFiles(Array.from(picker.files))
   document.addEventListener('paste',event=>{
     if(event.clipboardData?.files.length){
@@ -83,25 +113,25 @@ if(uploader){
   for(const button of document.querySelectorAll('.drive .share')){
     button.onclick=async()=>{
       const link=button.previousElementSibling
-      const fallback=()=>{button.textContent='Через скачанный файл';link.click()}
+      const fallback=()=>{button.lastElementChild.textContent='Через скачанный файл';link.click()}
       if(!navigator.canShare||!navigator.share)return fallback()
       try{
         if(prepared?.button===button){
           await navigator.share({files:[prepared.file]})
           prepared=null
-          button.textContent='Поделиться'
+          button.lastElementChild.textContent='Поделиться'
           return
         }
-        if(prepared)prepared.button.textContent='Поделиться'
+        if(prepared)prepared.button.lastElementChild.textContent='Поделиться'
         prepared=null
         button.disabled=true
-        button.textContent='Подготовка…'
+        button.lastElementChild.textContent='Подготовка…'
         const r=await fetch(link.href)
         if(!r.ok||r.redirected)throw Error()
         const file=new File([await r.blob()],button.dataset.name,{type:'application/octet-stream'})
         if(!navigator.canShare({files:[file]}))return fallback()
         prepared={button,file}
-        button.textContent='Отправить сейчас'
+        button.lastElementChild.textContent='Отправить сейчас'
       }catch(e){if(e.name!=='AbortError')fallback()}
       finally{button.disabled=false}
     }

@@ -45,3 +45,11 @@
 .drive progress{width:100%;accent-color:var(--green)}
 .drive .status:not(:empty){padding:8px 0}
 @media(max-width:365px){.drive .top{font-size:13px;gap:10px}}
+
+#fileTitle{overflow-wrap:anywhere;line-height:1.3;padding:10px 0}
+#fileSheet [data-close]{flex:none}
+#fileSheet .tools{display:grid;gap:0}
+#fileSheet .tools :is(a,button){display:flex;align-items:center;gap:14px;min-height:50px;border:0;border-top:1px solid var(--line);font-size:16px;font-weight:550;padding:0 6px}
+#fileSheet .tools :is(a,button):active{background:var(--wash)}
+.item .tools svg{display:none}
+#fileSheet .tools svg{width:21px;height:21px}

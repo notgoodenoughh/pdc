@@ -10,10 +10,15 @@ from .shortcut import state_path
 
 
 class ShareTests(TestCase):
+    def test_disabled(self):
+        with self.settings(ENABLE_FILE_DROP=False):
+            self.assertEqual(self.client.post("/files/shortcut/", {"action":"issue"}).status_code, 404)
+            self.assertEqual(self.device.get("/files/check-key/", HTTP_X_PDC_KEY=self.key).status_code, 403)
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.enterContext(self.settings(DATA=Path(temp.name)))
+        self.enterContext(self.settings(DATA=Path(temp.name), ENABLE_FILE_DROP=True))
         self.client.force_login(User.objects.create_user("owner"))
         self.device = Client(enforce_csrf_checks=True)
         self.key = self.issue()

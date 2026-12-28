@@ -34,6 +34,8 @@ def store(data):
 
 
 def authorize(request):
+    if not getattr(settings, "ENABLE_FILE_DROP", False):
+        return None
     value = request.headers.get("X-PDC-Key", "")
     if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", value):
         return None
@@ -49,6 +51,8 @@ def authorize(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def setup(request):
+    if not getattr(settings, "ENABLE_FILE_DROP", False):
+        return HttpResponse(status=404)
     secret = None
     if request.method == "POST":
         with transaction.atomic():
