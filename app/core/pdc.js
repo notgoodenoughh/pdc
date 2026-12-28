@@ -19,6 +19,15 @@ if(box){
   $('[data-close]').onclick=()=>box.close()
   box.onclick=e=>{if(e.target===box)box.close()}
 }
+for(const copy of document.querySelectorAll('[data-copy]')){
+  copy.onclick=async()=>{
+    const field=document.getElementById(copy.dataset.copy)
+    try{
+      await navigator.clipboard.writeText(field.value)
+      copy.textContent='Скопировано'
+    }catch{field.select();copy.textContent='Выделено'}
+  }
+}
 const uploader=$('#uploader')
 if(uploader){
   const picker=$('#picker'),status=$('#feedback'),bar=$('#transfer')
@@ -62,6 +71,14 @@ if(uploader){
       status.textContent='Сохранено: '+saved+'. '+(e instanceof TypeError?'Проверьте соединение.':e.message)+' Повторите выбор файла.'
     }finally{picker.value='';picker.disabled=false;bar.hidden=true}
   }
+  document.addEventListener('click',e=>{
+    for(const menu of uploader.ownerDocument.querySelectorAll('.item details[open]')){
+      if(!menu.contains(e.target))menu.open=false
+    }
+  })
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape')document.querySelectorAll('.item details[open]').forEach(menu=>menu.open=false)
+  })
   let prepared
   for(const button of document.querySelectorAll('.drive .share')){
     button.onclick=async()=>{

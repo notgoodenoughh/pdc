@@ -1,8 +1,11 @@
 from django.urls import path
-from . import views
+from . import views, shortcut
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("shortcut/", shortcut.setup, name="shortcut"),
+    path("check-key/", shortcut.check_key),
+    path("drop/", shortcut.drop),
     path("upload/", views.upload, name="upload"),
     path("folder/", views.folder, name="folder"),
     path("folder/<int:pk>/", views.folder, name="rename"),
