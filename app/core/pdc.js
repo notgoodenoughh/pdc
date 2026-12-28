@@ -392,6 +392,8 @@ function setupShift(times){
         if(!r.ok||r.redirected)throw Error()
         const p=await r.json()
         if(id!==seq)return
+        const box=form.querySelector('#handoffs')
+        if(box)box.hidden=!p.offer&&!form.elements.handoffs.value&&!box.querySelector('.errorlist')
         week(p.days||{})
         warning.hidden=!p.count
         warning.textContent='За этот день уже есть запись. Не повторяйте дневной итог.'

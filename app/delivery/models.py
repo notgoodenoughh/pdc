@@ -41,7 +41,28 @@ class Terms(Parameters):
         abstract = True
 
 
+class Schedule(Record):
+    month = models.DateField(unique=True)
+    days = models.JSONField(default=list, blank=True)
+
+
+class Goal(Record):
+    kind = models.CharField(max_length=8, choices=[
+        ("week", "Неделя"), ("month", "Месяц"), ("offer", "Яндекс Про")])
+    first = models.DateField("Начало")
+    last = models.DateField("Последний день")
+    amount = models.DecimalField("Цель, ₽", decimal_places=2, max_digits=12)
+    target = models.PositiveIntegerField("Нужно вручений", null=True, blank=True)
+    checked = models.DateField("На конец дня", null=True, blank=True)
+    confirmed = models.PositiveIntegerField("Зачтено с начала цели", null=True, blank=True)
+    archived = models.BooleanField("Убрать в архив", default=False)
+
+    class Meta:
+        ordering = ["last", "pk"]
+
+
 class Shift(Trip, Terms):
+    handoffs = models.PositiveIntegerField("Вручения", null=True, blank=True)
     extra_times = models.JSONField(default=list, editable=False)
 
     @property
@@ -85,6 +106,7 @@ class Scenario(Terms):
     commission_rate = rate("Вместо сумм комиссий — % от валового дохода")
     growth = models.DecimalField("Изменение заработка без бонуса, %", max_digits=6, decimal_places=2,
                                  blank=True, null=True)
+    desired = quantity("Желаемый остаток за час, ₽")
     goal = quantity("Цель за период, ₽")
     include_bonus = models.BooleanField("Учитывать бонус", default=True)
 

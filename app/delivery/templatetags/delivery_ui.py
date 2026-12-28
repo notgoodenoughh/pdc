@@ -3,6 +3,7 @@ from django.utils.html import format_html
 
 from ..finance import calculate, summarize, total
 from ..models import Shift
+from ..progress import active_cards
 
 register = template.Library()
 
@@ -19,7 +20,7 @@ def dashboard(today):
         if previous:
             last = calculate(previous)
     return {
-        "today": today, "first": first, "last": last, "s": summarize(rows, []),
+        "cards": active_cards(today), "today": today, "first": first, "last": last, "s": summarize(rows, []),
         "net": total(*(row.net for row in complete)),
         "costs": total(*(row.costs for row in complete)),
     }

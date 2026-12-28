@@ -16,6 +16,8 @@
 </div>{% endif %}
 <a class="report-link" href="{% url 'delivery:home' %}?period=custom&amp;from={{ first|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">Отчёт за {% if first != today %}1–{% endif %}{{ today|date:"j E" }} <span>→</span></a>
 </div>
+{% for c in cards %}<a class="report-link" href="{% url 'delivery:goals' %}">
+<span>{{ c.goal.get_kind_display }}{% if c.missing %} · неполные данные{% endif %}</span><b>{% if not c.left %}Порог достигнут{% elif not c.n %}Выбрать дни{% elif c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %} →</b></a>{% endfor %}
 {% if last %}<a class="latest" href="{% if last.result == None %}{% url 'delivery:edit' last.item.pk %}{% else %}{% url 'delivery:detail' last.item.pk %}{% endif %}">
 <div><small>Последняя смена · № {{ last.item.pk }}</small>
 <b>{{ last.item.day|date:"j E Y" }}</b>

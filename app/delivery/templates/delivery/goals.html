@@ -1,0 +1,67 @@
+{% extends "delivery/layout.html" %}{% load delivery_ui %}
+{% block body %}
+<style>
+.goalpage{max-width:680px;margin:auto;font-variant-numeric:tabular-nums}
+.goalpage .row small{width:auto}.goalpage .row{gap:6px}.goalpage .row h2{margin:0}.goalpage .row a{padding:10px 0}
+.goalpage .meter{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}
+.meter div{height:100%;background:#229879}
+.goalpage strong{display:block;font-size:23px;margin-top:12px;letter-spacing:-.03em}
+.goalpage .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:14px 0}
+.calendar label{position:relative;cursor:pointer}
+.calendar label input[type=checkbox]{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.calendar b{display:block;line-height:44px;border-radius:12px;font-weight:500}
+.calendar input:checked+b{background:#105e56;color:white;font-weight:700}
+.calendar input:focus-visible+b{outline:2px solid #d88a26}
+.calendar .today{text-decoration:underline;text-underline-offset:5px}
+.goalpage .actions{margin:4px 0 16px}.goalpage .actions a{padding:9px 11px;font-size:14px}
+.goalpage .tiny{font-size:14px}.goalpage .notice{margin:10px 0}
+</style>
+<div class="goalpage">
+{% if archive %}<a href="{% url 'delivery:goals' %}">← Все цели</a><h2>Архив</h2>
+{% else %}
+<div class="row"><h2>Мои цели</h2><a href="#calendar">Выходы ↓</a></div>
+<div class="actions">{% for kind,label in kinds %}<a class="btn secondary" href="{% url 'delivery:goal' kind %}">＋ {{ label }}</a>{% endfor %}</div>
+{% endif %}
+{% for c in cards %}{% with g=c.goal %}
+<section>
+<div class="row"><h2>{{ g.get_kind_display }}</h2><a class="tiny" href="{% url 'delivery:edit_goal' g.pk %}">Изменить</a></div>
+<small>{{ g.first|date:"j E Y" }} — {{ g.last|date:"j E Y" }}</small>
+{% if c.offer %}<p>Бонус сверх заказов · {{ g.amount|rub }}</p>{% else %}<p>После топлива и расходов</p>{% endif %}
+<div class="meter"><div style="width:{{ c.percent }}%"></div></div>
+<div class="row"><b>{% if c.offer %}{{ c.done }} из {{ g.target }} вручений{% else %}{{ c.done|rub }} из {{ g.amount|rub }}{% endif %}</b><small>{{ c.percent }}%</small></div>
+{% if c.offer %}<small>{% if g.checked %}Сверено по {{ g.checked|date:"d.m" }} включительно. Далее по сменам.{% else %}Оценка по сменам. Сверить счётчик можно через «Изменить».{% endif %}</small>{% endif %}
+{% if c.boundary %}<p class="notice">Смена пересекает срок цели. Сверьте вручения с Яндекс Про.</p>{% endif %}
+{% if c.missing %}<p class="notice">Неполные данные · смен без {% if c.offer %}вручений{% else %}итога{% endif %} {{ c.missing }}. Расчёт предварительный.</p>{% elif c.estimated %}<small>Содержит оценки</small>{% endif %}
+{% if not c.left %}<strong>{% if c.offer %}Порог достигнут{% elif c.missing %}Предварительно цель достигнута{% else %}Цель достигнута{% endif %}</strong>
+{% elif c.expired %}<strong>Срок завершён</strong>
+{% else %}
+<strong>{% if c.n %}{% if c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %}{% else %}<a href="{% if c.upcoming %}?month={{ g.first|date:'Y-m-d' }}{% else %}?month={{ now|date:'Y-m-d' }}{% endif %}#calendar">Отметить выходы</a>{% endif %}</strong>
+{% endif %}
+{% if c.left %}<p>Осталось {% if c.offer %}вручений · {{ c.left }}{% else %}{{ c.left|rub }}{% endif %}{% if c.n %} · выходов {{ c.n }}{% endif %}</p>{% endif %}
+{% if c.n and c.left %}
+{% if c.projection != None %}
+<div class="line"><span>Прогноз к сроку</span><b>{% if c.offer %}Вручений · {{ c.projection }}{% else %}{{ c.projection|rub }}{% endif %}</b></div>
+<p>{% if c.missing or c.boundary %}Сверьте прогресс для оценки срока{% elif c.on_track %}По среднему темпу успеваете{% else %}Темп ниже плана{% if c.extra_days > c.spare %}. Свободных дней не хватит при такой длительности смен{% elif c.extra_days %} · дополнительных выходов {{ c.extra_days }}{% endif %}{% endif %}</p>
+{% if c.duration %}<p>Нужно около {{ c.duration|clock }} за выход</p>{% endif %}
+{% else %}<p>Пока мало данных для прогноза.</p>{% endif %}
+<details><summary>График и расчёт</summary>
+{% if c.allocation %}{% for day,qty in c.allocation %}<div class="line">{{ day|date:"D, d.m" }}<b>Вручений · {{ qty }}</b></div>{% endfor %}{% else %}
+<p>{% for d in c.dates %}{{ d|date:"d.m" }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<small>За 90 дней · смен с данными {{ c.count }}. {% if c.offer %}Вручений в час · {{ c.rate|num }}{% else %}Темп · {{ c.rate|rub }}/ч. Известные бонусы исключены из будущих смен.{% if c.unknown_bonus %} Есть смены без разбивки бонусов, их итог взят целиком.{% endif %}{% endif %} Прогноз по средней смене.{% if c.count < 3 %} Мало наблюдений.{% endif %}</small></details>
+{% endif %}
+{% if c.offer %}{% if c.left and not c.expired %}<p>Если выполнить цель, к заработку за заказы добавится {{ g.amount|rub }} до возможных удержаний.</p>{% endif %}<small>При выплате укажите бонус в составе итога смены. Повторно прибавлять его не нужно.</small>{% endif %}
+</section>
+{% endwith %}{% empty %}<p>{% if archive %}Архив пуст.{% else %}Выберите цель в рублях или предложение Яндекс Про по вручениям. Ниже отметьте рабочие дни для всех целей.{% endif %}</p>{% endfor %}
+{% if not archive %}
+<section id="calendar">
+<h2>План выходов</h2>
+<small>Сохраните выбранные дни перед сменой месяца. Один выход в день. Записанные и прошедшие дни исключаются из плана автоматически.</small>
+<div class="row"><a href="?month={{ previous|date:'Y-m-d' }}#calendar" aria-label="Предыдущий месяц">←</a><b>{{ month|date:"F Y" }}</b><a href="?month={{ following|date:'Y-m-d' }}#calendar" aria-label="Следующий месяц">→</a></div>
+<form method="post" action="?month={{ month|date:'Y-m-d' }}#calendar">{% csrf_token %}{{ form.token }}{{ form.revision }}{{ form.errors }}
+<div class="calendar">{% for d in weekdays %}<small>{{ d }}</small>{% endfor %}
+{% for i in offset %}<span></span>{% endfor %}
+{% for day in form.days %}<label>{{ day.tag }}<b {% if day.data.value == now.isoformat %}class="today"{% endif %}>{{ day.choice_label }}</b></label>{% endfor %}</div>
+<button>Сохранить выходы</button></form></section>
+<a href="?archive=1">Архив целей</a>
+{% endif %}</div>
+{% endblock %}

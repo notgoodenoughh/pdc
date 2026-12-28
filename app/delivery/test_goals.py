@@ -1,0 +1,132 @@
+from datetime import date, timedelta
+from decimal import Decimal as D
+from uuid import uuid4
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from .finance import calculate, forecast
+from .insights import breakdown, thresholds
+from .models import Goal, Scenario, Schedule, Shift
+from .periods import today, bounds
+from .progress import progress, cards
+
+
+class Targets(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("owner"))
+        self.day = date(2026, 12, 24)
+        self.days = [self.day + timedelta(days=i) for i in range(1, 5)]
+        self.offer = Goal(kind="offer", first=self.day, last=self.days[-1], amount=14000, target=115)
+        self.cash = Goal(kind="week", first=self.day, last=self.days[-1], amount=D("20000"))
+
+    def shift(self, amount=12000, handoffs=68, minutes=240, **kwargs):
+        return calculate(Shift(day=kwargs.pop("day", self.day), orders=10, handoffs=handoffs,
+                               amount=amount, minutes=minutes, km=0, extra=0, withdrawal=0, **kwargs))
+
+    def test_target_counts_and_check(self):
+        rows = [self.shift()]
+        first = progress(self.offer, rows, self.days, self.day)
+        self.assertEqual((first["done"], first["left"], first["per"]), (68, 47, 12))
+        self.assertEqual([x for _, x in first["allocation"]], [12, 12, 12, 11])
+        rows.append(self.shift(day=self.days[0], handoffs=15, amount=3200))
+        current = progress(self.offer, rows, self.days, self.days[0])
+        self.assertEqual((current["left"], current["per"]), (32, 11))
+        self.offer.checked, self.offer.confirmed = self.day, 62
+        rows[0] = self.shift(handoffs=99)
+        self.assertEqual(progress(self.offer, rows, self.days, self.days[0])["done"], 77)
+        self.assertEqual(progress(self.cash, rows, self.days, self.days[0])["done"], 15200)
+
+    def test_payment_never_added_twice(self):
+        row = self.shift(15500, 115, bonus=14000)
+        self.assertEqual(progress(self.offer, [row], self.days, self.day)["left"], 0)
+        data = progress(self.cash, [row], self.days, self.day)
+        self.assertEqual(data["done"], 15500)
+        self.assertEqual(data["projection"], 15500 + 4 * 1500)
+
+    def test_legacy_and_late(self):
+        row = self.shift(handoffs=None)
+        stats = progress(self.offer, [row], [], self.day)
+        self.assertEqual((stats["missing"], stats["done"], stats["per"]), (1, 0, None))
+        self.assertTrue(progress(self.offer, [], self.days, date(2027, 1, 1))["expired"])
+        self.assertIsNone(progress(self.offer, [self.shift(handoffs=0)], self.days, self.day)["duration"])
+
+    def test_replan(self):
+        rows = [self.shift()]
+        self.assertEqual(progress(self.cash, rows, self.days, self.day)["per"], 2000)
+        rows.append(self.shift(day=self.days[0], amount=3200))
+        self.assertEqual(progress(self.cash, rows, self.days, self.days[0])["per"], 1600)
+        self.assertEqual(progress(self.cash, rows, self.days, self.days[2])["per"], 2400)
+        self.assertEqual(progress(self.cash, [self.shift(-1, minutes=None)], self.days,
+                                  self.days[1])["per"], D("6667.00"))
+        self.assertEqual(progress(self.cash, [self.shift(10000)], self.days,
+                                  self.days[1])["per"], D("3333.34"))
+
+    def test_weighted(self):
+        group = breakdown([self.shift(600, minutes=60), self.shift(1200, minutes=180),
+                           self.shift(900, minutes=0)], self.day)["current"]
+        self.assertEqual((group["hourly"], group["count"], group["n"]), (450, 3, 2))
+
+    def test_threshold(self):
+        plan = Scenario(km=100, burn=11, price=60, wear=3, extra=40, withdrawal=0,
+                        minutes=240, desired=400, amount=0, bonus=0)
+        self.assertEqual(thresholds(forecast(plan)), dict(base=700, wear=1000, target=2300, full=2600))
+        plan.withdrawal, plan.withdrawal_rate = None, D("2.50")
+        limit = thresholds(forecast(plan))["full"]
+        for amount, enough in ((limit, True), (limit - D(".01"), False)):
+            plan.amount = amount
+            self.assertEqual(forecast(plan).profit >= 1600, enough)
+        plan.withdrawal_rate = 100
+        self.assertIsNone(thresholds(forecast(plan))["base"])
+
+    def test_shift_sync_edit_and_archive(self):
+        day = today()
+        Goal.objects.create(kind="offer", first=day, last=day, amount=14000, target=115)
+        data = dict(token=str(uuid4()), revision=0, day=day, orders=10, handoffs=15,
+                    basis="net", amount=1700, capture_type="shift")
+        for _ in range(2):
+            self.assertEqual(self.client.post("/sync/", data).status_code, 200)
+        shift = Shift.objects.get()
+        self.assertContains(self.client.get("/delivery/goals/"), "15 из 115")
+        data["handoffs"] = 20
+        self.assertEqual(self.client.post(f"/delivery/shift/{shift.pk}/edit/", data).status_code, 302)
+        self.assertContains(self.client.get("/delivery/goals/"), "20 из 115")
+        self.assertEqual(Shift.objects.get().orders, 10)
+        Shift.objects.update(archived=True)
+        self.assertContains(self.client.get("/delivery/goals/"), "0 из 115")
+
+    def test_form_roundtrip(self):
+        now = today()
+        data = dict(token=str(uuid4()), revision=0, amount="14000", first=now, last=now,
+                    checked=now, confirmed=68, target=115)
+        url = "/delivery/goals/new/offer/"
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+        goal = Goal.objects.get()
+        edit = f"/delivery/goals/edit/{goal.pk}/"
+        self.assertEqual(self.client.post(edit, dict(data, confirmed=70)).status_code, 302)
+        self.assertEqual(self.client.post(edit, data).status_code, 409)
+        self.assertContains(self.client.get("/delivery/goals/"), "70 из 115")
+        self.assertEqual(self.client.get("/delivery/export/json/").json()["goals"][0]["confirmed"], 70)
+        for changes in (dict(target=0), dict(checked=""), dict(amount=0), dict(last=now-timedelta(days=1))):
+            self.assertTrue(self.client.post(url, dict(data, **changes)).context["form"].errors)
+        self.client.logout()
+        self.assertEqual(self.client.get("/delivery/goals/").status_code, 302)
+
+    def test_money_period_and_schedule(self):
+        now = today()
+        for kind in ("week", "month"):
+            data = dict(token=str(uuid4()), revision=0, amount="15000,55", first=now)
+            self.assertEqual(self.client.post(f"/delivery/goals/new/{kind}/", data).status_code, 302)
+            obj = Goal.objects.get(kind=kind)
+            self.assertEqual((obj.first, obj.last), bounds({"period": kind}))
+        data = dict(token=str(uuid4()), revision=0, days=[now.isoformat()] * 2)
+        url = "/delivery/goals/"
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(Schedule.objects.get().days, [now.isoformat()])
+        self.assertEqual([c["per"] for c in cards(list(Goal.objects.all()), now)], [D("15000.55")]*2)
+        self.assertContains(self.client.get("/"), "за выход")
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.client.post(url, dict(data, revision=1, days=[])).status_code, 302)
+        self.assertEqual(Schedule.objects.get().days, [])
+        self.assertEqual(self.client.post(url, data).status_code, 409)

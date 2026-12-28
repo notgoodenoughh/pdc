@@ -1,7 +1,7 @@
 {% extends "delivery/layout.html" %}{% load delivery_ui %}
 {% block body %}<div class="narrow">
 <section><div class="row"><h2>{{ r.item.day|date:"j E Y" }} · № {{ r.item.pk }}</h2><a href="{% url 'delivery:edit' r.item.pk %}">Изменить</a></div>
-<p>{{ r.minutes|clock }} · {{ r.km|num }} км · заказов {{ r.orders|default_if_none:"—" }} {% if r.item.archived %}· В архиве{% endif %}</p>
+<p>{{ r.minutes|clock }} · {{ r.km|num }} км · заказов {{ r.orders|default_if_none:"—" }} {% if r.item.handoffs != None %}· вручений {{ r.item.handoffs }}{% endif %} {% if r.item.archived %}· В архиве{% endif %}</p>
 {% if r.item.interval_text %}<p>{{ r.item.interval_text }}</p>{% endif %}
 <div class="metric"><small>После топлива и расходов{% if r.estimated %} · оценка{% endif %}</small><strong>{{ r.result|rub }}</strong></div>
 {% if r.result == None %}<p class="notice">Черновик. Для итога нужны {% if r.net == None %}доход после удержаний · {% endif %}{% if r.fuel == None %}данные о топливе · {% endif %}{% if r.fee == None %}вывод · {% endif %}{% if r.item.extra == None %}прочие расходы{% endif %}. Если расходов нет, укажите нули в разделе «Бонусы и расходы».</p>{% endif %}

@@ -11,9 +11,14 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from .finance import calculate, forecast, summarize, ratio, precise, less
 from .forms import ShiftForm, DefaultsForm, ScenarioForm, PaymentForm, PARAMS
-from .models import Shift, Defaults, Payment, Scenario
+from .models import Shift, Defaults, Payment, Scenario, Goal, Schedule
 from .periods import bounds, today
 from .records import editor
+from .insights import breakdown, thresholds
+
+
+def has_offer(day):
+    return day and Goal.objects.filter(kind="offer", archived=False, first__lte=day, last__gte=day).exists()
 
 
 def url(name, *args):
@@ -48,7 +53,7 @@ def home(request):
     rows = [calculate(s) for s in Shift.objects.filter(**filters)]
     payments = list(Payment.objects.filter(**filters))
     return render(request, "delivery/home.html", {
-        "rows": rows, "payments": payments, "stats": summarize(rows, payments),
+        "analysis": breakdown(rows, today()), "rows": rows, "payments": payments, "stats": summarize(rows, payments),
         "first": first, "last": last, "period": period, "bad_range": bad, "archive": archive_mode,
         "anchor": str(anchor), "periods": [("day", "День"), ("week", "Неделя"),
                                          ("month", "Месяц"), ("all", "Всё время")]})
@@ -66,6 +71,7 @@ def preview(request):
     result = {"valid": valid}
     day = form.cleaned_data.get("day")
     if day:
+        result["offer"] = has_offer(day)
         active = Shift.objects.filter(archived=False).exclude(token=form.cleaned_data.get("token"))
         result["count"] = active.filter(day=day).count()
         previous = active.filter(day__lt=day, start__isnull=False, end__isnull=False).first()
@@ -109,7 +115,7 @@ def shift(request, pk=None):
 
     return editor(request, form, "Изменить смену" if pk else "Записать смену",
                   destination, url("detail", pk) if pk else url("home"), quick=True,
-                  saved_on=saved_on, current_day=today())
+                  saved_on=saved_on, current_day=today(), offer=has_offer(item.day if item else initial["day"]))
 
 
 def defaults(request):
@@ -147,6 +153,8 @@ def archive(request, kind, pk):
 
 def plans(request):
     rows = [forecast(p) for p in Scenario.objects.all()]
+    for row in rows:
+        row.thresholds = thresholds(row)
     baseline = next((r for r in rows if str(r.item.pk) == request.GET.get("base")), None)
     if baseline:
         for row in rows:
@@ -220,10 +228,13 @@ def export(request, kind):
         rows = [calculate(s) for s in shifts]
         payments = list(Payment.objects.all())
         scenarios = list(Scenario.objects.all())
+        goals = list(Goal.objects.all())
+        schedules = list(Schedule.objects.all())
         params = Defaults.objects.first()
     if kind == "json":
         response = JsonResponse({
             "version": 1, "units": "₽, км, л, мин, %, л/100 км, ₽/л, ₽/км",
+            "goals": [fields(g) for g in goals], "schedules": [fields(s) for s in schedules],
             "parameters": fields(params) if params else {},
             "shifts": [dict(fields(r.item), calculated={k: v for k, v in vars(r).items() if k != "item"})
                        for r in rows],
@@ -235,7 +246,7 @@ def export(request, kind):
         writer = csv.writer(response, delimiter=";", quoting=csv.QUOTE_ALL)
         writer.writerow(["Дата", "Валовой, ₽", "После удержаний, ₽", "Топливо, ₽", "Вывод, ₽",
                          "Прочие, ₽", "Остаток, ₽", "Прибыль, ₽", "Минуты", "Км", "Заказы",
-                         "Бонус, ₽", "Оценка", "Комментарий", "Промежутки"])
+                         "Бонус, ₽", "Оценка", "Комментарий", "Промежутки", "Вручения"])
         for r in rows:
             if r.item.archived:
                 continue
@@ -243,7 +254,7 @@ def export(request, kind):
             if note.lstrip().startswith(("=", "+", "-", "@")):
                 note = "'" + note
             values = [r.item.day, r.gross, r.net, r.fuel, r.fee, r.item.extra, r.result, r.profit,
-                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note, r.item.interval_text]
+                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note, r.item.interval_text, r.item.handoffs]
             writer.writerow(str(x).replace(".", ",") if isinstance(x, D) else x for x in values)
     else:
         raise Http404

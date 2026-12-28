@@ -1,0 +1,3 @@
+{% load delivery_ui %}
+<div class="line"><span>{{ group.label }} · {{ group.n }}/{{ group.count }}<small>{{ group.minutes|clock }} · оценок {{ group.estimates }}</small></span><b>{{ group.hourly|rub }}/ч</b></div>
+{% if group.paired %}<small>С бонусами / без за час · {{ group.with_bonus|rub }} / {{ group.without|rub }} · смен {{ group.paired }}</small>{% endif %}

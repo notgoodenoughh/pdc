@@ -65,7 +65,7 @@ class ShiftForm(TermsForm):
 
     class Meta:
         model = Shift
-        fields = (PARAMS + " " + MONEY + " day start end minutes orders km litres comment estimated").split()
+        fields = (PARAMS + " " + MONEY + " day start end minutes orders handoffs km litres comment estimated").split()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -94,6 +94,8 @@ class ShiftForm(TermsForm):
                 data["extra"] = Decimal(0)
             if data.get("withdrawal") is None and data.get("withdrawal_rate") is None:
                 data["withdrawal"] = Decimal(0)
+        if self.instance.pk and "handoffs" not in self.data:
+            data["handoffs"] = self.instance.handoffs
         pairs = []
         for left, right in self.pairs:
             start, end = data.get(left.name), data.get(right.name)
@@ -128,7 +130,7 @@ class PaymentForm(RecordForm):
 
 
 class ScenarioForm(TermsForm):
-    sections = [("", "name shifts weeks additional goal minutes orders km"),
+    sections = [("", "name shifts weeks additional goal desired minutes orders km"),
                 ("Доход за смену", "basis amount bonus include_bonus per_order growth zeros"),
                 (CAR, "burn price wear extra"),
                 (FEES, "service park commission_rate tax tax_rate withdrawal withdrawal_rate")]
@@ -136,7 +138,7 @@ class ScenarioForm(TermsForm):
     class Meta:
         model = Scenario
         fields = (PARAMS + " " + MONEY.replace(" pending", "") +
-                  " name shifts weeks additional goal minutes orders km include_bonus per_order growth commission_rate").split()
+                  " name shifts weeks additional goal desired minutes orders km include_bonus per_order growth commission_rate").split()
 
     def clean(self):
         data = super().clean()

@@ -7,6 +7,7 @@
 <nav aria-label="Доставка" class="tabs">
 {% with tab=request.resolver_match.url_name %}
 <a href="{% url 'delivery:home' %}" {% if tab == 'home' %}aria-current="page"{% endif %}>Смены</a>
+<a href="{% url 'delivery:goals' %}" {% if tab == 'goals' or tab == 'goal' or tab == 'edit_goal' %}aria-current="page"{% endif %}>Цели</a>
 <a href="{% url 'delivery:plans' %}" {% if tab == 'plans' %}aria-current="page"{% endif %}>Сценарии</a>
 <a href="{% url 'delivery:defaults' %}" {% if tab == 'defaults' %}aria-current="page"{% endif %}>Параметры</a>
 {% endwith %}

@@ -15,6 +15,7 @@
 <p id="sameDay" role="status" hidden></p>
 {% include "delivery/field.html" with field=form.amount %}
 <div class="duo">{% include "delivery/field.html" with field=form.orders %}{% include "delivery/field.html" with field=form.km %}</div>
+<div id="handoffs" {% if not offer and not form.handoffs.value and not form.handoffs.errors and form.handoffs.value != 0 %}hidden{% endif %}>{% include "delivery/field.html" with field=form.handoffs %}</div>
 <details id="distance"><summary>Сложить километры заказов</summary>
 <label>Расстояния через + или пробел<input type="text" id="parts" placeholder="4,2 + 7,8 + 3"></label>
 <button type="button" class="secondary" id="sumKm">Подставить пробег</button>

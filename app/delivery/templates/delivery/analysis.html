@@ -1,0 +1,15 @@
+{% load delivery_ui %}
+<section class="number">
+<div class="row"><h2>По дням недели</h2><a href="{% url 'delivery:goals' %}">Мои цели →</a></div>
+<p>Сегодня {{ analysis.current.label|lower }} · {% if analysis.current.n %}{{ analysis.current.hourly|rub }}/ч за выбранный период · смен {{ analysis.current.n }}{% else %}за период нет смен этого дня с итогом и временем{% endif %}</p>
+<details><summary>Сравнить дни и время старта</summary>
+<small>После топлива и расходов. Смен с итогом и временем / всего.</small>
+{% for group in analysis.groups %}{% include 'delivery/band.html' %}{% endfor %}
+<h3>Начало смены</h3>
+{% for group in analysis.bands %}{% include 'delivery/band.html' %}{% endfor %}
+<small>Вся смена относится к дате и времени начала. Без времени старта в разбивку по часам не входит.</small>
+</details>
+<details><summary>Стоимость километра</summary>
+<div class="line">Топливо, вывод и прочие · {{ analysis.cost_n }} смен<b>{{ analysis.cost|rub }}</b></div>
+<div class="line">С износом · {{ analysis.full_n }} смен<b>{{ analysis.full|rub }}</b></div>
+</details></section>

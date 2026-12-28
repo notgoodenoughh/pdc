@@ -8,6 +8,7 @@
 <div class="metric"><small>За час</small><strong>{{ s.hourly|rub }}</strong><small>{{ s.timed }} из {{ s.n }} смен</small></div>
 <div class="metric"><small>После износа</small><strong>{{ s.sums.profit|rub }}</strong><small>{{ s.counts.profit }} из {{ s.n }} смен</small></div>
 </div>
+{% if rows %}{% include 'delivery/analysis.html' %}{% endif %}
 {% if rows or payments %}
 <section><h2>За период</h2>
 <div class="line"><span>После удержаний · {{ s.counts.net }}/{{ s.n }}</span><b>{{ s.sums.net|rub }}</b></div>
