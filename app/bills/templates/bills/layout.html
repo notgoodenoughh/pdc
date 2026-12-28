@@ -29,6 +29,11 @@
 .ledger a.months>span:first-child,.ledger .delta>span:first-child{text-align:left}
 .ledger a.months[aria-current]{background:#e7f2ef}
 .ledger .delta{grid-template-columns:1fr 1fr 1fr;padding:12px 0;color:#163830}
+@media(prefers-color-scheme:dark){
+  .ledger .filters,.ledger .choices a{background:var(--wash)}
+  .ledger a[aria-current],.ledger a.months[aria-current]{background:#234740;color:#adf2d6}
+  .ledger .delta{color:inherit}.ledger .foot{color:var(--muted)}.ledger .late{color:#ffbca8}
+}
 </style>
 <div class="ledger">{% block ledger %}{% endblock %}</div>
 {% endblock %}

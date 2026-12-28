@@ -18,7 +18,7 @@ function quickTabs(){
     node.querySelectorAll(':scope > .notice').forEach(n=>n.remove())
     // Django каждый раз выдаёт другую маску CSRF. Для сравнения игнорируем только её.
     const signature=node.innerHTML.replace(/name="csrfmiddlewaretoken" value="[a-zA-Z0-9]+"/g,'')
-    return {node,signature,title:doc.title,paper:doc.body.classList.contains('paper'),at:Date.now()}
+    return {node,signature,title:doc.title,at:Date.now()}
   }
   function remember(path,data){
     tabs.set(path,data)
@@ -86,7 +86,6 @@ function quickTabs(){
     signature=data.signature
     active=path
     document.title=data.title
-    document.body.classList.toggle('paper',data.paper)
     for(const link of links){
       if(link.pathname===path)link.setAttribute('aria-current','page')
       else link.removeAttribute('aria-current')

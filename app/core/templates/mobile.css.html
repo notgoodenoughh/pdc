@@ -5,7 +5,7 @@
 .journal-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .journal-row small,.journal-row a{display:block}.journal-row>div{min-width:0}.journal-row .actions{margin:6px 0 0}.journal-row>b{text-align:right}
 .side p{margin-bottom:10px}.card small{display:block}
-.quickbar,.toptools{display:flex;align-items:center;gap:4px}.quickbar{justify-content:flex-end;margin-bottom:12px}
+.quickbar,.toptools{display:flex;align-items:center;gap:4px}.quickbar{justify-content:flex-end;margin-bottom:12px;padding-top:8px}
 .actionSheet{width:min(382px,calc(100% - 24px));max-width:none;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:19px;padding:3px 12px 9px;color:inherit;box-shadow:0 12px 46px #04282130}
 .actionSheet::backdrop{background:#061f285e}
 .menuHead{display:flex;align-items:center;justify-content:space-between;margin:0 -6px 0 6px}
@@ -30,7 +30,7 @@
 .today-list{margin-bottom:16px;padding:16px 22px}.today-list a{display:block;padding:10px 0}
 @media(max-width:850px){
 body.signed{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
-.signed header{margin-bottom:18px;padding-top:env(safe-area-inset-top)}.signed .bar{min-height:62px;padding:6px 0}.signed header nav{display:none}
+.bar{padding:6px 0}.bar nav{display:none}
 .mobiletabs{position:fixed;bottom:0;left:0;right:0;z-index:8;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px calc(5px + env(safe-area-inset-bottom))}
 .mobiletabs a,.mobiletabs button{font-size:12px;display:grid;place-items:center;min-height:48px;color:#496467;padding:3px 0;border-radius:12px}
 .mobiletabs a[aria-current]{background:#e3f3ec;color:var(--green)}
@@ -38,13 +38,13 @@ body.signed{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .mobiletabs .plus{background:transparent;width:48px;height:48px;padding:0;color:white;justify-self:center}
 .mobiletabs .plus svg{width:36px;height:36px;padding:7px;background:#105e56;border-radius:50%;stroke-width:2}
 .mobiletabs .plus:active svg{transform:scale(.94)}
-.quickbar{display:none}.signed .wrap{width:92%}.signed .toptools .plain{padding:9px}.signed .btn{min-height:44px}
+.quickbar{display:none}.signed .toptools .plain{padding:9px}.signed .btn{min-height:44px}
 .signed .delivery .tabs{display:flex}.signed .mobiletabs{gap:0}
 }
 @media(min-width:851px){.bar nav a{padding:10px 7px}.bar{gap:6px}}
 @media(prefers-color-scheme:dark){
 :root{color:#eef8f3;background:#101b21;--green:#99e3c9;--line:#36484e;color-scheme:dark}
-header,section,.card,.mobiletabs,#addbox,.desk .overview,.desk .latest,.delivery .metric,input,textarea,select{background:#192a30;color:#eef8f3}
+section,.card,.mobiletabs,#addbox,.desk .overview,.desk .latest,.delivery .metric,input,textarea,select{background:#192a30;color:#eef8f3}
 .logo,.desk .latest b,.desk .facts b,.delivery .metric strong{color:#eff9f7}
 nav a,.plain,p,small,.desk .facts{color:#bbced0}
 button,.btn,.mobiletabs .plus svg{background:#126c59;color:white}
@@ -66,6 +66,7 @@ html:has(.mobiletabs){scroll-padding-bottom:calc(76px + env(safe-area-inset-bott
 }
 
 #health{padding:14px;background:#edf5f2;border-radius:12px;margin:12px 0}
+@media(prefers-color-scheme:dark){#health{background:var(--sheet);color:var(--green)}}
 #health h2{margin:4px 0;font-size:17px}
 #pulse{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--muted,#52666b)}
 #pulse:after{content:"";position:absolute;right:6px;bottom:8px;width:9px;height:9px;border-radius:50%;background:#128555;box-shadow:0 0 0 2px var(--sheet,white)}
@@ -81,7 +82,7 @@ html:has(.mobiletabs){scroll-padding-bottom:calc(76px + env(safe-area-inset-bott
 .memoList .actions button{background:#e7f2ef;color:#105e56}
 .memoList .completedMemo .actions button{background:none}
 .memoList .completedMemo{padding:0}
-@media(max-width:360px){.signed .toptools{gap:0}.signed .toptools .plain{padding:6px}.signed .logo{gap:4px;font-size:18px}}
+@media(max-width:360px){.signed .toptools{gap:0}.signed .toptools .plain{padding:6px}}
 
 .mobiletabs a{touch-action:manipulation}
 #tabPanel[aria-busy]::before{content:"";position:fixed;top:0;left:0;right:0;height:2px;z-index:10;background:var(--green);opacity:.45;pointer-events:none}

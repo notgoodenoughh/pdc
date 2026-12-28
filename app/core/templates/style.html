@@ -1,11 +1,11 @@
 *{box-sizing:border-box}
 :root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#142f34;background:#f4f6f5;--green:#105e56;--line:#dce4e1}
 body,h1,h2,p{margin:0}body{padding-bottom:44px}
-.wrap{width:min(1080px,92%);margin:auto}
-header{background:white;border-bottom:1px solid var(--line);margin-bottom:40px}
+.wrap{width:min(1024px,90%);margin:auto}
+header{margin-bottom:8px;padding-top:env(safe-area-inset-top)}
 .bar,.logo,nav,.row,.actions{display:flex;align-items:center;gap:14px}
-.bar,.row{justify-content:space-between}.bar{min-height:76px;color:#52666b}
-.logo{font-size:23px;font-weight:800;letter-spacing:-1px;gap:9px;color:#142f34}
+.bar,.row{justify-content:space-between}.bar{min-height:54px;color:#52666b}
+.logo{font-size:19px;font-weight:800;letter-spacing:-1px;gap:7px;color:#142f34}
 a{text-decoration:none;color:var(--green);font-weight:600}
 nav{gap:4px;flex-wrap:wrap}nav a,.plain{padding:10px 16px;font-size:15px;color:#52666b;border-radius:10px}
 nav a:hover,.plain:hover,nav [aria-current]{background:#e6f3ed;color:var(--green)}
@@ -36,11 +36,11 @@ button:hover,.btn:hover{background:#084740}.plain{background:none}.secondary{bac
 .errorlist,.error{color:#942716;padding:10px 16px;background:#fff0ec;list-style:none;border-radius:10px;margin-bottom:14px}
 pre{white-space:pre-wrap;font:inherit}.row{flex-wrap:wrap}body{overflow-wrap:anywhere}
 @media(max-width:740px){
-.grid{grid-template-columns:1fr;gap:16px}.bar{flex-wrap:wrap;padding:12px 0;gap:9px}
+.grid{grid-template-columns:1fr;gap:16px}
 nav{order:3;width:100%;justify-content:space-between}nav a{padding:11px 5px;font-size:14px;min-height:44px}
 @media(max-width:405px){nav a{padding:12px 4px;font-size:13px}nav{gap:1px}}
 @media(max-width:360px){nav{display:grid;grid-template-columns:1fr 1.5fr;text-align:center}}
-header{margin-bottom:22px}.hero,section,.card{padding:20px}.hero{padding-bottom:54px;margin-bottom:16px}
+.hero,section,.card{padding:20px}.hero{padding-bottom:54px;margin-bottom:16px}
 .hero h1{max-width:95%;text-shadow:0 1px 5px #123e44}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#123e44 10%,transparent 100%)}.hero h1,.hero span{z-index:1}.art{width:100%;height:100%;opacity:.75}.row small{width:100%}
 .row button{width:100%}.login{margin-top:4vh}.login h1{max-width:65%}
 }

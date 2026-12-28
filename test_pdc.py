@@ -1,10 +1,11 @@
+import hashlib
 import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
 
-from pdc import snapshot
+from pdc import restore, snapshot
 
 
 class StorageTests(unittest.TestCase):
@@ -28,6 +29,34 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(db.execute("select * from shifts").fetchall(), [(160000,)])
         with self.assertRaises(FileExistsError):
             snapshot(self.copy, self.db)
+
+    def test_separate_objects_required_for_restore(self):
+        data = b"synthetic object"
+        digest = hashlib.sha256(data).hexdigest()
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("CREATE TABLE drive_blob(id TEXT, digest TEXT, size INTEGER)")
+            db.execute("INSERT INTO drive_blob VALUES(?,?,?)", ("a"*32, digest, len(data)))
+            db.commit()
+        source = self.db.parent / "objects" / digest
+        source.parent.mkdir()
+        source.write_bytes(data)
+        backup = self.db.parent / "backup" / self.copy.name
+        backup.parent.mkdir()
+        snapshot(self.db, backup)
+        target = self.db.parent / "recovery" / self.copy.name
+        target.parent.mkdir()
+        obj = backup.parent / "objects" / digest
+        obj.write_bytes(data[::-1])
+        with self.assertRaises(ValueError):
+            restore(backup, target)
+        self.assertFalse(target.exists())
+        obj.unlink()
+        with self.assertRaises(FileNotFoundError):
+            restore(backup, target)
+        self.assertFalse(target.exists())
+        obj.write_bytes(data)
+        restore(backup, target)
+        self.assertEqual((target.parent / "objects" / digest).read_bytes(), data)
 
     def test_corrupt(self):
         self.db.write_bytes(b"broken database" * 100)

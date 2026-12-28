@@ -1,0 +1,13 @@
+<header><div class="wrap bar">
+<a class="logo" href="{% url 'home' %}"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#115d57"/><path d="M8 23V10h11a5 5 0 010 10h-6v-5h6" fill="none" stroke="#dcffc2" stroke-width="3" stroke-linecap="round"/></svg>PDC</a>
+{% if request.user.is_authenticated %}
+<nav aria-label="Основная">{% with current=request.resolver_match.url_name %}
+<a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Главная</a>
+{% for href,label in modules %}<a href="{{ href }}" {% if href in request.path %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+<a href="{% url 'data' %}" {% if current == 'data' %}aria-current="page"{% endif %}>Данные</a>
+<a href="{% url 'settings' %}" {% if current == 'settings' %}aria-current="page"{% endif %}>Настройки</a>
+{% endwith %}</nav>
+<div class="toptools">{% with health=pulse %}<a id="pulse" href="/system/" data-state="{{ health.state }}" aria-label="Сервер · {{ health.text }}" title="{{ health.text }} · {{ health.checked }} МСК"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 7.5h3M6 16.5h3"/></svg></a>{% endwith %}<button id="eye" type="button" class="plain eye" aria-label="Скрыть суммы" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти ↗</button></form></div>
+{% elif capture %}<a href="/">В PDC →</a>{% else %}<span>Personal Data Center</span>{% endif %}
+</div></header>

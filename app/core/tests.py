@@ -30,6 +30,20 @@ class CoreTests(TestCase):
         self.client.force_login(User.objects.create_user("another"))
         self.assertEqual(self.client.get("/").status_code, 403)
 
+    def test_shared_header_without_private_offline_data(self):
+        public = self.client.get("/capture/")
+        self.assertTemplateUsed(public, "header.html")
+        self.assertTemplateUsed(self.client.get("/login/"), "header.html")
+        self.client.force_login(self.user)
+        self.assertEqual(public.content, self.client.get("/capture/").content)
+        for marker in ('id="pulse"', 'id="eye"', "csrfmiddlewaretoken", "/logout/"):
+            self.assertNotContains(public, marker)
+        for path in ("/", "/files/", "/delivery/new/", "/bills/", "/garage/", "/desk/", "/system/"):
+            page = self.client.get(path)
+            self.assertTemplateUsed(page, "header.html")
+            self.assertContains(page, 'id="pulse"', count=1)
+            self.assertContains(page, 'id="eye"', count=1)
+
     def test_quick_tabs(self):
         for path in ("/", "/delivery/", "/files/"):
             self.assertEqual(self.client.get(path, HTTP_X_PDC_TAB="1").status_code, 302)

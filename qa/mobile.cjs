@@ -46,8 +46,8 @@ module.exports=async function mobile({page,url,stop,start,iphone}){
  for(const [kind,values] of [['memo',{text:'Очередь'}],['car-entry',{paid:'1500',litres:'25'}],['shift',{amount:'2500',km:'100'}],['task',{title:'Проверить фильтр'}]]){
    await page.selectOption('#mode',kind)
    for(const [k,v] of Object.entries(values))await page.fill('[name='+k+']',v)
-   await tap('#capture button')
-   await page.waitForFunction(()=>document.querySelector('#capture button').disabled===false)
+   await tap('#capture button[type=submit]')
+   await page.waitForFunction(()=>document.querySelector('#capture button[type=submit]').disabled===false)
    assert((await page.innerText('#info')).includes('только на устройстве'))
  }
  await page.reload()

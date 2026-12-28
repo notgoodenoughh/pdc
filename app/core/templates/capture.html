@@ -1,10 +1,12 @@
 <!doctype html><html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% include "icons.html" %}
-<title>Быстрая запись · PDC</title><style>{% include "style.html" %}{% include "mobile.css.html" %}
-[hidden]{display:none!important}.capture{padding-top:18px}.capture .btn{width:100%}.capture h1{font-size:26px}
+<title>Быстрая запись · PDC</title><style>{% include "style.html" %}{% include "mobile.css.html" %}{% include "paper.html" %}
+[hidden]{display:none!important}.capture .btn{width:100%}.capture h1{font-size:26px}
 {% include "delivery/shift.css.html" %}</style><script src="{{ ui.js }}" defer></script></head>
-<body><main class="wrap narrow capture"><div class="row"><h1>Быстрая запись</h1><a href="/">В PDC →</a></div>
+<body class="paper">
+{% include "header.html" with capture=True only %}
+<main class="wrap narrow capture"><h1>Быстрая запись</h1>
 <output id="sync"></output><section>
 <label for="mode">Что записать</label>
 <select id="mode"><option value="memo">Во входящие</option><option value="car-entry">Заправку</option><option value="shift">Смену</option><option value="task">Задачу</option></select>

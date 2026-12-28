@@ -15,6 +15,10 @@
 .delivery .field{min-width:0}.delivery .field small{display:block;margin:-9px 0 14px}
 .delivery .filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .filter a{padding:9px 12px;border-radius:10px;background:white}.filter [aria-current]{background:#105e56;color:white}
+@media(prefers-color-scheme:dark){
+  .filter a:not([aria-current]){background:var(--sheet)}
+  .delivery .loss{color:#ffbca8}.delivery .muted{color:var(--muted)}
+}
 .delivery .number{font-variant-numeric:tabular-nums}
 .delivery table{border-collapse:collapse;width:100%;text-align:right}
 .delivery td,.delivery th{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -32,5 +36,4 @@
 .quick .field small{display:none}
 .quick input{margin-bottom:10px}
 .delivery .stack>*+*{margin-top:12px}
-@media(min-width:360px){header nav a{padding:10px 4px;font-size:13px}}
 .delivery .field label{font-size:14px}}

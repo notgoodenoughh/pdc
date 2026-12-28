@@ -1,20 +1,23 @@
-html:has(.paper){background:#fff;color:#1b2227;--green:#00695c;--line:#e4e6e9;--muted:#606972;--wash:#f1f3f5;--sheet:#fff}
+html:has(.paper){background:#f4f5f2;color:#1b2227;--green:#00695c;--line:#dedfda;--muted:#606972;--wash:#f1f3f5;--sheet:#fff}
 .paper{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.paper header,.paper .mobiletabs{background:var(--sheet)}
-.paper .bar{min-height:54px}.paper .logo{font-size:19px;gap:7px}.paper .logo svg{width:26px;height:26px}
-.paper .toptools .plain{color:var(--muted);font-size:14px}
+.paper .mobiletabs{background:var(--sheet)}
+.paper .bar :is(.logo,.toptools){flex:none;white-space:nowrap}
+.paper .bar nav a{white-space:nowrap}
+@media(min-width:851px) and (max-width:1100px){
+  .paper .bar{flex-wrap:wrap}
+  .paper .bar nav{order:3;flex:1 0 100%;justify-content:space-between}
+}
+.paper .logo{min-height:44px}
+.paper .toptools .plain{color:var(--muted);font-size:14px;min-height:44px}
 .paper .mobiletabs a[aria-current]{background:color-mix(in srgb,var(--green) 8%,transparent);color:var(--green);font-weight:700}
-.paper .wrap{width:min(1024px,90%)}
 .paper h1{font-size:31px;letter-spacing:-.04em}
 .paper small{color:var(--muted)}
-.paper .quickbar{margin:0 auto 12px;max-width:840px}
 .paper .mobiletabs :is(button,a):not(.plus):not([aria-current]){color:var(--muted)}
 .paper .quickbar [data-open]{background:none;color:var(--green);padding-right:0}
 .paper .quickbar [data-open] svg{stroke:currentColor}
 .paper .drive .connect{display:inline-flex;align-items:center;min-height:44px}
-@media(min-width:851px){.paper header{margin-bottom:14px}.paper main:has(.drive) .quickbar{max-width:760px}}
 @media(prefers-color-scheme:dark){
-html:has(.paper){background:#101113;color:#f8f8f9;--sheet:#1b1d20;--line:#33363b;--green:#67d8b8;--muted:#a6adb7;--wash:#24262a}
-.paper header{background:transparent}
+.bar nav a:hover,.bar .plain:hover{background:#234740;color:#adf2d6}
+html:has(.paper){background:#101615;color:#f8f8f9;--sheet:#1b2523;--line:#2e3936;--green:#67d8b8;--muted:#a6adb7;--wash:#24262a}
 }
 @media(prefers-reduced-motion:no-preference){.paper :is(button,.btn){transition:transform 130ms ease}.paper :is(button,.btn):active{transform:scale(.97)}}
