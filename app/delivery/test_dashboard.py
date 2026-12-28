@@ -50,6 +50,21 @@ class Dashboard(TestCase):
         self.assertLess(data["week"]["end"], data["week"]["zero"])
         self.assertEqual(data["week"]["s"]["done"], 2)
 
+    def test_dashboard_shares_history_with_goals(self):
+        from .models import Goal
+        from .progress import cards
+        from .templatetags.delivery_ui import dashboard
+        earlier = self.day - timedelta(days=100)
+        goal = Goal.objects.create(kind="month", first=earlier, last=self.day, amount=5000)
+        Shift.objects.create(day=earlier, **self.values)
+        Shift.objects.create(day=self.day, **self.values)
+        Shift.objects.create(day=self.day, archived=True, **self.values)
+        with self.assertNumQueries(3):  # Цели, смены, график
+            data = dashboard(self.day)
+        self.assertEqual(data["cards"], cards([goal], self.day))
+        self.assertEqual(data["cards"][0]["done"], 1400)
+        self.assertEqual(data["month"]["s"]["sums"]["result"], 700)
+
     def test_one_cohort(self):
         Shift.objects.create(day=self.day, **self.values)
         Shift.objects.create(day=self.day, **(self.values | {"amount": 0, "minutes": 180}))

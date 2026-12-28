@@ -4,7 +4,7 @@ from django.utils.html import format_html
 
 from ..finance import calculate, summarize, total
 from ..models import Shift
-from ..progress import active_cards
+from ..progress import active_goals, cards, history_start
 
 register = template.Library()
 
@@ -35,13 +35,15 @@ def dashboard(today):
     month = today.replace(day=1)
     week = today - timedelta(days=today.weekday())
     history = Shift.objects.filter(archived=False, day__lte=today)
-    rows = [calculate(item) for item in history.filter(day__gte=min(week, month))]
+    goals = active_goals(today)
+    first = history_start(goals, today) if goals else min(week, month)
+    rows = [calculate(item) for item in history.filter(day__gte=first)]
     last = rows[0] if rows else None
     if not last:
         previous = history.first()
         if previous:
             last = calculate(previous)
-    return dict(cards=active_cards(today), today=today, last=last,
+    return dict(cards=cards(goals, today, rows=rows), today=today, last=last,
                 month=period_summary(rows, month, today), week=period_summary(rows, week, today))
 
 

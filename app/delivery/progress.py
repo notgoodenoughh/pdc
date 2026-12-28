@@ -60,15 +60,20 @@ def progress(goal, rows, schedule, now):
                 on_track=projection is not None and projection >= target)
 
 
-def cards(goals, now):
+def history_start(goals, now):
+    return min(now - timedelta(days=89), min(g.first for g in goals))
+
+
+def cards(goals, now, rows=None):
     if not goals:
         return []
-    first = min(now - timedelta(days=89), min(g.first for g in goals))
-    rows = [calculate(s) for s in Shift.objects.filter(archived=False, day__range=(first, now))]
+    if rows is None:
+        first = history_start(goals, now)
+        rows = [calculate(s) for s in Shift.objects.filter(archived=False, day__range=(first, now))]
     schedule = {date.fromisoformat(d) for s in Schedule.objects.filter(
         month__range=(now.replace(day=1), max(g.last for g in goals))) for d in s.days}
     return [progress(g, rows, schedule, now) for g in goals]
 
 
-def active_cards(now):
-    return cards(list(Goal.objects.filter(archived=False, last__gte=now)), now)
+def active_goals(now):
+    return list(Goal.objects.filter(archived=False, last__gte=now))

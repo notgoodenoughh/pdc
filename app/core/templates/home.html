@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-<style>{% include "dashboard.css.html" %}</style>
 <div class="desk">
 <div class="intro"><div><small>{{ today|date:"l, j E"|capfirst }}</small><h1>{% if space.title == "Моё пространство" %}Сегодня{% else %}{{ space.title }}{% endif %}</h1></div>
 {% for href,label in modules %}{% if href == "/delivery/" %}<a class="record" href="{% url 'delivery:new' %}">＋ Смена</a>{% endif %}{% endfor %}</div>

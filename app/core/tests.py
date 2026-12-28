@@ -41,6 +41,17 @@ class CoreTests(TestCase):
         for path in ("/delivery/new/", "/files/?q=test", "/delivery/?period=week", "/desk/"):
             self.assertNotContains(self.client.get(path), 'id="tabPanel"')
 
+    def test_worker_boot_assets(self):
+        from .assets import urls
+        worker = self.client.get("/sw.js")
+        self.assertIn("no-store", worker["Cache-Control"])
+        for url in urls.values():
+            self.assertContains(worker, url)
+        self.assertContains(self.client.get("/capture/"), urls["js"])
+        self.assertContains(worker, "/capture/")
+        self.assertNotContains(worker, "/delivery/")
+        self.assertNotContains(worker, "/files/")
+
     def test_static_ui(self):
         import gzip
         from .assets import urls

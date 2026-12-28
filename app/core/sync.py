@@ -14,7 +14,11 @@ from delivery.forms import ShiftForm
 def asset(request, name):
     if name == "capture":
         return render(request, "capture.html")
-    return HttpResponse((Path(__file__).parent / name).read_bytes(), content_type="text/javascript; charset=utf-8")
+    data = (Path(__file__).parent / name).read_bytes()
+    if name == "sw.js":
+        from .assets import urls
+        data = data.replace(b"__CSS__", urls["css"].encode()).replace(b"__JS__", urls["js"].encode())
+    return HttpResponse(data, content_type="text/javascript; charset=utf-8")
 
 
 @require_http_methods(["GET", "POST"])
