@@ -6,6 +6,7 @@ release="$root/releases/$1"
 test -f "$release/app/poco.py"
 test -f "$root/tls/server.key"
 mkdir -p data
+touch "$root/update.running"
 export PYTHONPATH="$release/vendor" PDC_DATA="$root/data" PYTHONDONTWRITEBYTECODE=1
 cd "$release"
 python - <<'PY'
@@ -80,4 +81,5 @@ if [ -n "${backup_dir:-}" ] && [ -f "$root/auto/autonomous.py" ] && [ -e "$servi
         sv restart "$service/pdc-vault"
     fi
 fi
+mv "$root/update.running" "$root/update.finished"
 echo "active=$1"

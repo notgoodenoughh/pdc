@@ -571,28 +571,53 @@ document.querySelectorAll('.times').forEach(setupShift)
 
 const pulse=$('#pulse')
 if(pulse){
-  let pending=false
-  function indicate(state,text){
+  const health=$('#health')
+  let timer,active
+  function indicate(state,text,checked){
     pulse.dataset.state=state
-    pulse.title=text
-    pulse.setAttribute('aria-label','Сервер · '+text)
+    pulse.title=checked?text+' · '+checked+' МСК':text
+    pulse.setAttribute('aria-label','Сервер · '+pulse.title)
+    if(health){
+      health.querySelector('h2').textContent=text
+      if(checked)health.querySelector('time').textContent=checked
+    }
+  }
+  function scheduleCheck(fast){
+    clearTimeout(timer)
+    if(!document.hidden)timer=setTimeout(checkServer,fast?8000:health?30000:90000)
   }
   async function checkServer(){
-    if(document.hidden||pending)return
-    pending=true
+    if(document.hidden||active)return
+    const controller=new AbortController()
+    active=controller
     const slow=setTimeout(()=>indicate('busy','Проверяем связь'),450)
+    const timeout=setTimeout(()=>controller.abort(),7000)
+    let retry=false
     try{
-      const response=await request('/system/?pulse=1')
-      if(!response.ok)throw Error()
-      const {state,text}=await response.json()
-      indicate(state,text)
-    }catch{indicate('down','Ответ не получен. Проверьте сеть и вход.')}
-    finally{clearTimeout(slow);pending=false}
+      const response=await fetch('/system/?pulse=1',{redirect:'manual',cache:'no-store',signal:controller.signal})
+      if(response.type==='opaqueredirect'||[401,403].includes(response.status)){
+        indicate('warn','Войдите в PDC заново')
+        return
+      }
+      if(!response.ok){
+        indicate('down','Ошибка сервера · '+response.status)
+        return
+      }
+      const {state,text,checked,running}=await response.json()
+      retry=running
+      indicate(state,text,checked)
+    }catch{indicate('down','Нет связи с PDC')}
+    finally{
+      clearTimeout(slow)
+      clearTimeout(timeout)
+      active=null
+      scheduleCheck(retry)
+    }
   }
-  window.addEventListener('offline',()=>indicate('down','Нет сети'))
+  window.addEventListener('offline',()=>{active?.abort();indicate('down','Нет связи с PDC')})
   window.addEventListener('online',checkServer)
-  document.addEventListener('visibilitychange',checkServer)
-  setInterval(checkServer,90000)
+  document.addEventListener('visibilitychange',()=>document.hidden?clearTimeout(timer):checkServer())
+  scheduleCheck(health?.dataset.running==='1')
 }
 for(const form of document.querySelectorAll('form[data-process]')){
   const row=form.closest('.journal-row'),button=form.querySelector('button')

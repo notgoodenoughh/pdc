@@ -88,6 +88,38 @@ class CoreTests(TestCase):
             disk.return_value.free = 2**32
             self.assertEqual(self.client.get(url).json()["state"], "ok")
 
+    def test_operation_signals(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        self.client.force_login(self.user)
+        url = "/system/?pulse=1"
+        with TemporaryDirectory() as folder, patch("core.extra.backup_status", return_value={"warning": ""}) as status:
+            auto = Path(folder) / "auto"
+            auto.mkdir()
+            with self.settings(VAULT_STATE=auto):
+                copying = auto / "copy.running"
+                copying.touch()
+                reply = self.client.get(url).json()
+                self.assertEqual(reply["state"], "busy")
+                self.assertTrue(reply["running"])
+                self.assertRegex(reply["checked"], r"^\d\d:\d\d:\d\d$")
+                status.return_value = {"warning": "Копия просрочена"}
+                warning = self.client.get(url).json()
+                self.assertEqual(warning["state"], "warn")
+                self.assertIn("Автокопирование", warning["text"])
+                self.assertIn("просрочена", warning["text"])
+                status.return_value = {"warning": ""}
+                copying.unlink()
+                update = auto.parent / "update.running"
+                update.touch()
+                self.assertContains(self.client.get("/system/"), "Обновление PDC")
+                os.utime(update, (1, 1))
+                stale = self.client.get(url).json()
+                self.assertEqual(stale["state"], "warn")
+                self.assertFalse(stale["running"])
+                self.assertIn("не подтверждено", stale["text"])
+
     def test_csrf(self):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post("/login/", {"password": self.password}).status_code, 403)

@@ -50,13 +50,30 @@ fi""", b'#!/data/data/com.termux/files/usr/bin/sh\numask 077\nexec python -B "$H
 
 
 def once():
-    from vault import send
     root = Path.home() / "pdc"
     auto = root / "auto"
     current = (root / "current").resolve(strict=True)
     state = auto / "success.json"
     if state.exists() and 0 <= time.time()-state.stat().st_mtime < 86400:
         return
+    marker = auto / "copy.running"
+    try:
+        marker.touch()
+    except OSError:
+        # Индикация не должна мешать выполнению копии.
+        marker = None
+    try:
+        transfer(auto, current, state)
+    finally:
+        if marker is not None:
+            try:
+                marker.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def transfer(auto, current, state):
+    from vault import send
     pending = next(auto.glob("*.age"), None)
     if pending is None:
         data = subprocess.check_output([sys.executable, "-B", current / "ops/snapshot.py", "--external"],

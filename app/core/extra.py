@@ -18,12 +18,34 @@ def read_value(name, converter=str):
 
 
 def pulse():
-    vault = backup_status(timezone.now(), "UTC")
+    now = timezone.now()
+    vault = backup_status(now, "UTC")
+    warnings, operations = [], []
     if vault and vault["warning"]:
-        return {"state": "warn", "text": vault["warning"]}
+        warnings.append(vault["warning"])
     if shutil.disk_usage(settings.DATA).free < 1024**3:
-        return {"state": "warn", "text": "Свободно меньше 1 ГиБ"}
-    return {"state": "ok", "text": "Сервер отвечает"}
+        warnings.append("Свободно меньше 1 ГиБ")
+    auto = getattr(settings, "VAULT_STATE", None)
+    if auto:
+        for path, limit, label in (
+            (auto.parent / "update.running", 1200, "Обновление PDC"),
+            (auto / "copy.running", 10800, "Автокопирование"),
+        ):
+            try:
+                age = now.timestamp() - path.stat().st_mtime
+            except FileNotFoundError:
+                continue
+            except OSError:
+                warnings.append("Нет доступа к статусу операции")
+                continue
+            if 0 <= age < limit:
+                operations.append(label)
+            else:
+                warnings.append(label + " · завершение не подтверждено")
+    return {"state": "warn" if warnings else "busy" if operations else "ok",
+            "text": " · ".join(warnings + operations) or "Сервер отвечает",
+            "checked": timezone.localtime(now, timezone.get_default_timezone()).strftime("%H:%M:%S"),
+            "running": bool(operations)}
 
 
 def system(request):

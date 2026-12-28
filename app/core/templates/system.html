@@ -1,11 +1,13 @@
 {% extends "base.html" %}{% block content %}
 <section class="narrow side"><h1>Сервер</h1>
-{% with health=pulse %}{% if health.state == "warn" %}<p role="status">{{ health.text }}</p>{% endif %}{% endwith %}
-<p>Приложение отвечает · {{ host }}</p>
+{% with health=pulse %}
+<div id="health" data-running="{{ health.running|yesno:'1,0' }}" role="status">
+<small>{{ host }} · последняя проверка <time>{{ health.checked }}</time> МСК</small>
+<h2>{{ health.text }}</h2></div>{% endwith %}
 <p>Свободно · {{ free }} ГиБ</p>
 {% if uptime != None %}<p>Устройство работает · {{ uptime }} ч</p>{% endif %}
 <p>Аккумулятор · {{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}</p>
 {% if charge != None %}<p>Заряд · {{ charge }}%</p>{% endif %}
 {% if power %}<p>Состояние · {{ power }}</p>{% endif %}
 {% if vault %}<a href="/data/#vault">{{ vault.warning|default:"Автокопия подтверждена" }} {{ vault.date|default:"" }}</a>{% endif %}
-<a href="/system/">Обновить</a></section>{% endblock %}
+<p><a href="/system/">Обновить показания</a></p></section>{% endblock %}
