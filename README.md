@@ -48,11 +48,12 @@ $env:PDC_DATA = $dir.FullName
 
 ## Технический аудит
 
-[Результаты и ограничения](AUDIT.md). Из корня проекта в подготовленной среде PowerShell дополнительно к базовым тестам выполните
+[Аудит и приоритеты от 29 декабря](AUDIT-2026-12-29.md) · [архив от 26 декабря](AUDIT.md). Из корня проекта в подготовленной среде PowerShell дополнительно к базовым тестам выполните
 
 ~~~powershell
 $python = ".\.venv\Scripts\python.exe"
 & $python qa/audit.py
+& $python qa/review.py  # наблюдения на временной базе, см. отчёт
 & $python qa/preupdate.py
 & $python qa/release.py
 ~~~
@@ -74,7 +75,9 @@ $python = '.\.venv\Scripts\python.exe'
 & $python qa/lifecycle.py
 $env:NODE_PATH = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules"
 node qa/browser.cjs
+node qa/browser.cjs --header
 # Дополнительно при установленном WebKit для Playwright
+node qa/browser.cjs --iphone --header
 node qa/browser.cjs --iphone --mobile
 node qa/browser.cjs --mobile
 ~~~
