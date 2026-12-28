@@ -637,6 +637,11 @@ for(const form of document.querySelectorAll('form[data-process]')){
       form.elements.revision.value=result.revision
       const changed=row.classList.toggle('completedMemo')
       for(const field of row.querySelectorAll('small,a'))field.hidden=changed
+      const transfer=row.querySelector('[data-file-import]')
+      if(transfer){
+        transfer.hidden=changed
+        transfer.elements.process_revision.value=result.revision
+      }
       message.textContent=changed?(result.processed?'Разобрано':'Возвращено'):''
       button.textContent=changed?'Отменить':original
       const next=$('[data-next]')

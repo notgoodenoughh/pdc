@@ -15,6 +15,7 @@ from .models import Shift, Defaults, Payment, Scenario, Goal, Schedule
 from .periods import bounds, today
 from .records import editor
 from .insights import breakdown, thresholds
+from .month_end import month_end
 
 
 def url(name, *args):
@@ -154,7 +155,7 @@ def plans(request):
     if baseline:
         for row in rows:
             row.delta = less(row.sum_result, baseline.sum_result)
-    return render(request, "delivery/plans.html", {"rows": rows, "baseline": baseline})
+    return render(request, "delivery/plans.html", {"rows": rows, "baseline": baseline, "month": month_end(today(), rows)})
 
 
 @precise

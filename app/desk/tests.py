@@ -24,6 +24,13 @@ class DeskTests(TestCase):
         self.assertEqual(csrf.post("/sync/", {}).status_code, 403)
         self.assertNotContains(guest.get("/capture/"), "csrfmiddlewaretoken")
 
+    def test_link(self):
+        Memo.objects.create(text="https://example.org/doc")
+        Memo.objects.create(text="javascript:alert(1)")
+        page = self.client.get("/desk/?inbox=1")
+        self.assertContains(page, 'href="https://example.org/doc"')
+        self.assertNotContains(page, 'href="javascript:')
+
     def test_inbox_pages(self):
         Memo.objects.bulk_create([Memo(text=f"Запись {n}") for n in range(13)])
         Task.objects.create(title="Скрытая задача")

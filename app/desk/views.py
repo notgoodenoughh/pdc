@@ -4,6 +4,8 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import HttpResponse, FileResponse, JsonResponse
 from django.core.paginator import Paginator
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -20,9 +22,19 @@ def home(request):
     inbox = request.GET.get("inbox") == "1"
     memos = Paginator(Memo.objects.filter(processed=done).defer("content"), 12)
     tasks = Paginator(Task.objects.filter(completed__isnull=not done), 20)
+    page = memos.get_page(request.GET.get("page"))
+    validate = URLValidator(schemes=["https", "http"])
+    for item in page:
+        link = item.text.strip()
+        if link.startswith(("https://", "http://")):
+            try:
+                validate(link)
+            except ValidationError:
+                continue
+            item.link = link
     return render(request, "desk/home.html", dict(
         tasks=None if inbox else tasks.get_page(request.GET.get("tasks")),
-        memos=memos.get_page(request.GET.get("page")), inbox=inbox, done=done, today=today()))
+        memos=page, inbox=inbox, done=done, today=today()))
 
 
 def memo(request, pk=None):

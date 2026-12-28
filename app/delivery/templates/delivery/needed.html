@@ -1,0 +1,2 @@
+{% load delivery_ui %}
+<div class="line pace"><span>{{ label }}</span><b><span class="money">{% if variant.gap > 0 %}+{% endif %}{{ variant.gap|rub }}</span></b><small>{% if variant.needed == 0 %}Цель достигнута{% elif variant.needed != None %}Нужно смен · {{ variant.needed }}{% if variant.duration != None %} · около {{ variant.duration|clock }}{% endif %}{% if variant.needed > v.n %} · выходов не хватает{% endif %}{% elif variant.end == None %}Нет данных для расчёта{% elif not v.n %}Нет выходов{% else %}Нужен положительный результат{% endif %}</small></div>

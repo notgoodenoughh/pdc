@@ -49,12 +49,24 @@ if [ ! -e "$PREFIX/var/service/pdc-vault" ]; then
 fi""", b'#!/data/data/com.termux/files/usr/bin/sh\numask 077\nexec python -B "$HOME/pdc/auto/autonomous.py" loop\n')
 
 
-def once():
+def once(force=False):
+    import fcntl
     root = Path.home() / "pdc"
+    with (root / "auto" / "transfer.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if force:
+                raise RuntimeError("Уже идёт копирование")
+            return
+        run_copy(root, force)
+
+
+def run_copy(root, force):
     auto = root / "auto"
     current = (root / "current").resolve(strict=True)
     state = auto / "success.json"
-    if state.exists() and 0 <= time.time()-state.stat().st_mtime < 86400:
+    if not force and state.exists() and 0 <= time.time()-state.stat().st_mtime < 86400:
         return
     marker = auto / "copy.running"
     try:
@@ -97,8 +109,8 @@ def transfer(auto, current, state):
 if __name__ == "__main__":
     if os.name == "nt":
         enable()
-    elif sys.argv[1:] == ["once"]:
-        once()
+    elif sys.argv[1:] in (["once"], ["--now"]):
+        once(force=sys.argv[1] == "--now")
     else:
         while True:
             try:

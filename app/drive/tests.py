@@ -88,6 +88,22 @@ class DriveTests(TestCase):
         (self.root / "objects" / doc.blob.digest).write_bytes(b"dcba")
         self.assertEqual(self.client.get(f"/files/{doc.pk}/download/").status_code, 404)
 
+    def test_direct_transfer(self):
+        message = Memo.objects.create(filename="Пример.pdf", content=b"original")
+        url = f"/files/inbox/{message.pk}/"
+        self.assertEqual(self.client.post(url, {"process_revision": 9}).status_code, 409)
+        self.assertFalse(Document.objects.exists())
+        with patch("drive.views.receive", side_effect=OSError):
+            self.client.post(url, {"process_revision": 0})
+        message.refresh_from_db()
+        self.assertFalse(message.processed)
+        self.assertRedirects(self.client.post(url, {"process_revision": 0}), "/desk/?inbox=1")
+        self.assertEqual(self.client.post(url, {"process_revision": 0}).status_code, 409)
+        self.assertEqual(Document.objects.count(), 1)
+        message.refresh_from_db()
+        self.assertTrue(message.processed)
+        self.assertEqual(bytes(message.content), b"original")
+
     def test_memo(self):
         old = Memo.objects.create(filename="Чек.pdf", content=b"original")
         for _ in range(2):

@@ -21,7 +21,9 @@
 {% for m in memos %}<div class="journal-row"><div>
 <small>{{ m.created|date:"d.m.Y H:i" }}</small><a href="{% url 'desk:edit' m.pk %}">{{ m.text|truncatechars:160|default:"Открыть файл" }}</a>
 {% if m.filename %}<small>{{ m.filename }}</small>{% endif %}
-<div class="actions">{% if not done %}<a href="{% url 'desk:task' %}?memo={{ m.pk }}">В задачу</a>{% endif %}
+<div class="actions">{% if m.link %}<a href="{{ m.link }}" target="_blank" rel="noopener noreferrer">Открыть ссылку ↗</a>{% endif %}
+{% if m.filename and not done %}<form data-file-import method="post" action="{% url 'files:import' m.pk %}">{% csrf_token %}<input type="hidden" name="process_revision" value="{{ m.revision }}"><button>В файлы и разобрать</button></form>{% endif %}
+{% if not done %}<a href="{% url 'desk:task' %}?memo={{ m.pk }}">В задачу</a>{% endif %}
 <form data-process method="post" action="{% url 'desk:process' m.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ m.revision }}"><button class="plain">{% if done %}Вернуть{% else %}Разобрано{% endif %}</button></form></div>
 </div></div>{% empty %}<p>Записей пока нет.</p>{% endfor %}
 <div class="actions" data-pages>

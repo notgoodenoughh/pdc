@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
 from django.db.models import Count, Sum, F
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -71,7 +71,7 @@ def home(request):
     return render(request, "drive/home.html", dict(
         folders=folders, current=current, page=page, params=params.urlencode(), q=query,
         stars=mode == "stars", used=used, free=shutil.disk_usage(settings.DATA).free,
-        inbox=Memo.objects.filter(content__isnull=False).exclude(filename="").defer("content", "text"),
+        inbox=Memo.objects.filter(content__isnull=False, processed=False).exclude(filename="").defer("content", "text"),
         limit=LIMIT, chunk=CHUNK))
 
 
@@ -220,12 +220,22 @@ def star(request, pk):
 @require_POST
 def import_memo(request, pk):
     item = get_object_or_404(Memo, pk=pk, content__isnull=False)
+    revision = request.POST.get("process_revision")
+    if revision is not None and (item.processed or str(item.revision) != revision):
+        return HttpResponse("Запись изменилась. Обновите входящие.", status=409)
     try:
         data = bytes(item.content)
         token = UUID(bytes=hashlib.sha256(item.token.bytes + data).digest()[:16])
         for offset in range(0, len(data) or 1, CHUNK):
             receive(token, item.filename, None, len(data), offset, data[offset:offset+CHUNK])
-        messages.success(request, "Сохранено в файлах")
+        if revision is not None:
+            changed = Memo.objects.filter(pk=item.pk, revision=item.revision, processed=False).update(
+                processed=True, revision=F("revision") + 1, updated=timezone.now())
+            if not changed:
+                return HttpResponse("Файл сохранён. Запись изменилась, проверьте входящие.", status=409)
+            messages.success(request, "Вложение сохранено. Исходная запись в разобранных.")
+        else:
+            messages.success(request, "Сохранено в файлах")
     except (OSError, ValueError, DatabaseError, forms.ValidationError):
         messages.error(request, "Не удалось сохранить вложение. Оригинал остался во входящих.")
-    return redirect("files:home")
+    return redirect("/desk/?inbox=1" if revision is not None else "files:home")
