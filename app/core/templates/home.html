@@ -11,7 +11,8 @@
 <div class="tasks">
 {% for t in todo %}<a href="/desk/task/{{ t.pk }}/"><i {% if t.due < today %}class="late"{% endif %}></i><div>{% if t.due < today %}<small>Просрочено · {{ t.due|date:"j E" }}</small>{% endif %}{{ t.title }}</div></a>{% endfor %}
 {% for e in car_due %}<a href="/garage/{{ e.pk }}/"><i class="late"></i>Авто · {{ e.get_kind_display }} · {{ e.note|truncatechars:52 }}</a>{% endfor %}
-{% if not todo and not car_due %}<a href="/desk/"><i></i>На сегодня задач нет</a>{% endif %}
+{% if not todo and not car_due and not next_bill or not todo and not car_due and next_bill.due > today %}<a href="/desk/"><i></i>На сегодня задач нет</a>{% endif %}
+{% for href,label in modules %}{% if href == "/bills/" %}<a class="incoming" href="/bills/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M7 16h4"/></svg>Платежи{% if next_bill %}<small>{% if next_bill.due < today %}Не отмечено · {% elif next_bill.due == today %}Сегодня · {% endif %}{{ next_bill.due|date:"d.m" }}</small>{% endif %}</a>{% endif %}{% endfor %}
 <a class="incoming" href="/desk/?inbox=1"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Входящие{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
 </div>
 <details class="notes" {% if form.errors or conflict %}open{% endif %}>

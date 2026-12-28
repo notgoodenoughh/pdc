@@ -22,7 +22,7 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": DATA / 
 # Пакет приложения, префикс URL, название. В urls.py модуля нужен путь с именем home.
 MODULES = (("delivery", "delivery", "Яндекс Доставка"),
            ("desk", "desk", "Дела"), ("garage", "garage", "Авто"),
-           ("drive", "files", "Файлы"))
+           ("drive", "files", "Файлы"), ("bills", "bills", "Платежи"))
 FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024**2
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
 INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",

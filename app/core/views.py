@@ -107,9 +107,11 @@ def edit(request, form_class, page):
     attention = {}
     if page == "home":
         from desk.models import Task, Memo
+        from bills.models import Bill
         from garage.views import alerts
         day = timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date()
-        attention = dict(todo=Task.objects.filter(completed__isnull=True, due__lte=day)[:4],
+        attention = dict(next_bill=Bill.objects.filter(closed=False).only("due").first(),
+                         todo=Task.objects.filter(completed__isnull=True, due__lte=day)[:4],
                          unread=Memo.objects.filter(processed=False).count(), car_due=alerts(day)[:3])
     return render(request, page + ".html", {
         **attention,

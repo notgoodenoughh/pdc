@@ -1,0 +1,41 @@
+from decimal import Decimal
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from core.record import Record
+
+
+class Bill(Record):
+    kind = models.CharField("Тип", max_length=12, choices=[
+        ("loan", "Кредит / Сплит"), ("subscription", "Подписка"),
+        ("regular", "Постоянный расход"), ("once", "Разовый платёж")])
+    name = models.CharField("Название", max_length=110)
+    scope = models.CharField("Раздел", max_length=8, choices=[("me", "Личное"), ("ip", "ИП")], default="me")
+    due = models.DateField("Ближайший платёж")
+    anchor = models.PositiveSmallIntegerField()
+    amount = models.DecimalField("Платёж, ₽", max_digits=13, decimal_places=2, null=True, blank=True,
+                                 validators=[MinValueValidator(Decimal("0.01"))])
+    yearly = models.BooleanField("Раз в год вместо месяца", default=False)
+    balance = models.DecimalField("Остаток основного долга, ₽", max_digits=13, decimal_places=2, null=True, blank=True,
+                                  validators=[MinValueValidator(0)])
+    rate = models.DecimalField("Годовая ставка, %", max_digits=6, decimal_places=3, null=True, blank=True,
+                               validators=[MinValueValidator(0)])
+    months = models.PositiveSmallIntegerField("Осталось платежей", null=True, blank=True,
+                                             validators=[MinValueValidator(1), MaxValueValidator(600)])
+    closed = models.BooleanField("Закрыто", default=False)
+
+    class Meta:
+        ordering = ["due", "pk"]
+
+
+class Payment(Record):
+    bill = models.ForeignKey(Bill, on_delete=models.PROTECT, related_name="payments")
+    day = models.DateField("Дата оплаты")
+    amount = models.DecimalField("Внесено, ₽", max_digits=13, decimal_places=2,
+                                 validators=[MinValueValidator(Decimal("0.01"))])
+    early = models.BooleanField("Досрочное погашение", default=False)
+    before = models.JSONField()
+    after = models.JSONField()
+    reversed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-pk"]

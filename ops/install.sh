@@ -23,7 +23,7 @@ PY
 sed "s|@ROOT@|$root|g" ops/nginx.conf > gateway.conf
 nginx -t -p "$root/" -c "$release/gateway.conf"
 mkdir -p testdata
-PDC_DATA="$release/testdata" python app/manage.py test core delivery desk garage drive --noinput
+PDC_DATA="$release/testdata" python app/manage.py test core delivery desk garage drive bills --noinput
 python app/manage.py check --deploy --settings=core.poco
 # Сервисы устанавливаются один раз, каждый запуск читает current заново.
 service="$PREFIX/var/service"

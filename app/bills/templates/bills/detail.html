@@ -1,0 +1,18 @@
+{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% block ledger %}
+<div class="barrow"><a href="/bills/">‹ Платежи</a><a href="/bills/{{ b.pk }}/edit/">Изменить</a></div>
+<small>{{ b.get_scope_display }} · {{ b.get_kind_display }}</small><h1>{{ b.name }}</h1>
+{% if b.closed %}<section>Закрыто</section>{% else %}
+<div class="slab"><small>Ближайший платёж · {{ b.due|date:"j E Y" }}</small><strong>{% if rows %}{{ rows.0.amount|rub }}{% else %}{{ b.amount|rub }}{% endif %}</strong>
+{% if rows %}<div class="duo"><div><small>Основной долг</small><b>{{ b.balance|rub }}</b></div><div><small>Платежей осталось</small><b>{{ rows|length }}</b></div><div><small>Плановое закрытие</small><b>{{ last.due|date:"d.m.Y" }}</b></div><div><small>Ставка в год</small><b>{{ b.rate|num:6 }}%</b></div></div>{% elif b.kind != "once" %}<small>{% if b.yearly %}Каждый год{% else %}Каждый месяц{% endif %}</small>{% endif %}</div>
+<a class="btn" href="/bills/{{ b.pk }}/pay/">Записать оплату</a>{% endif %}
+{% if rows %}<section><div class="duo"><div><small>Всего по плану</small><b>{{ total|rub }}</b></div><div><small>Из них проценты</small><b>{{ interest|rub }}</b></div></div>
+<p class="foot">Оценка за полные месяцы по годовой ставке, без страховок и комиссий. Банк может считать по дням.</p>
+<details><summary>График платежей</summary>
+{% for r in rows %}<div class="line"><div><b>{{ r.due|date:"d.m.Y" }}</b><small>Долг {{ r.principal|rub }}</small><small>Проценты {{ r.interest|rub }}</small></div><div><b>{{ r.amount|rub }}</b><small>Остаток</small>{{ r.remaining|rub }}</div></div>{% endfor %}</details></section>{% endif %}
+{% if payments %}<section><h2>История оплат</h2>{% for p in payments %}
+<div class="line"><div>{{ p.day|date:"d.m.Y" }}<small>{% if p.early %}Досрочно{% else %}По плану{% endif %}{% if p.reversed_at %} · отменено{% endif %}</small></div>
+<div>{{ p.amount|rub }}{% if p.after.balance != None %}<small>Остаток <span class="money">{{ p.after.balance }} ₽</span></small>{% endif %}</div></div>
+{% if not p.reversed_at and p.after.revision == b.revision %}<details><summary>Отменить запись</summary><form method="post" action="/bills/{{ b.pk }}/undo/">{% csrf_token %}<input type="hidden" name="payment" value="{{ p.pk }}"><button class="secondary">Вернуть прежний план</button></form></details>{% endif %}
+{% endfor %}</section>{% endif %}
+{% endblock %}

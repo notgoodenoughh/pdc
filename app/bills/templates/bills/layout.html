@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Платежи{% endblock %}
+{% block content %}
+<style>
+.ledger{max-width:760px;margin:auto;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ledger h1{font-size:28px;line-height:1.15;margin:6px 0 15px}
+.ledger .slab,.ledger section{padding:18px;border-radius:20px;margin:12px 0}
+.ledger .slab{background:#103f38;color:#fff}
+.ledger .slab small{color:#d2e7e2}
+.ledger .slab strong{display:block;font-size:26px;line-height:1.25;margin:4px 0 16px}
+.ledger .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ledger .duo b,.ledger small{display:block}
+.ledger .barrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ledger :is(summary,a){cursor:pointer;min-height:44px;display:flex;align-items:center}
+.ledger summary{font-weight:600;justify-content:space-between;color:var(--green)}
+.ledger summary:after{content:"＋"}.ledger details[open]>summary:after{content:"−"}
+.ledger .line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.ledger .line>div{min-width:0}.ledger .line>div+div{text-align:right}
+.ledger .line small{font-weight:400}.ledger .late{color:#98442a}
+.ledger .filters{display:flex;background:#e4eeea;border-radius:14px;padding:3px}
+.ledger .filters a{justify-content:center;flex:1;font-size:14px;border-radius:12px}
+.ledger a[aria-current]{background:white}
+.ledger .calendar a{justify-content:center;min-width:44px;font-size:22px}
+.ledger .btn{justify-content:center}.ledger .journal input[type=checkbox]{margin:8px 4px}
+.ledger .choices a{padding:8px;background:#e7f2ef;justify-content:center;text-align:center;border-radius:10px;font-size:14px}
+.ledger label{display:block}.ledger .journal{margin-top:16px}
+.ledger .foot{font-size:14px;color:#516962;margin:10px 0}
+</style>
+<div class="ledger">{% block ledger %}{% endblock %}</div>
+{% endblock %}

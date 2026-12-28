@@ -1,0 +1,12 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("new/<str:kind>/", views.edit, name="new"),
+    path("<int:pk>/", views.detail, name="detail"),
+    path("<int:pk>/edit/", views.edit, name="edit"),
+    path("<int:pk>/pay/", views.pay, name="pay"),
+    path("<int:pk>/undo/", views.undo, name="undo"),
+    path("export/", views.export, name="export"),
+]
