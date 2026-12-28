@@ -26,7 +26,8 @@ from .models import LoginWindow, Workspace
 def navigation(request):
     from .assets import urls
     from .extra import pulse
-    return {"pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
+    quick = request.method == "GET" and not request.GET and request.path in ("/", "/delivery/", "/files/")
+    return {"quick_tab": quick, "pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
                         for _, prefix, label in settings.MODULES]}
 
 

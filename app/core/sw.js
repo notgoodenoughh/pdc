@@ -1,4 +1,4 @@
-const cacheName='pdc-capture-7'
+const cacheName='pdc-capture-8'
 const files=['/capture/', '/pdc.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)

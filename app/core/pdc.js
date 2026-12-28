@@ -28,8 +28,15 @@ for(const copy of document.querySelectorAll('[data-copy]')){
     }catch{field.select();copy.textContent='Выделено'}
   }
 }
-const uploader=$('#uploader')
-if(uploader){
+let fileEvents
+function setupFiles(){
+  fileEvents?.abort()
+  fileEvents=new AbortController()
+  const fileLink=$('#create a[href="/files/"]')
+  if(fileLink)fileLink.onclick=null
+  const uploader=$('#uploader')
+if(!uploader)return
+  const listen=(type,handler)=>document.addEventListener(type,handler,{signal:fileEvents.signal})
   const picker=$('#picker'),status=$('#feedback'),bar=$('#transfer')
   const shortcut=$('#create a[href="/files/"]')
   if(shortcut)shortcut.onclick=e=>{
@@ -62,7 +69,7 @@ if(uploader){
     }
   }
   picker.onchange=()=>uploadFiles(Array.from(picker.files))
-  document.addEventListener('paste',event=>{
+  listen('paste',event=>{
     if(event.clipboardData?.files.length){
       event.preventDefault()
       if(confirm('Загрузить файлы из буфера обмена в PDC?'))uploadFiles(Array.from(event.clipboardData.files))
@@ -101,12 +108,12 @@ if(uploader){
       status.textContent='Сохранено: '+saved+'. '+(e instanceof TypeError?'Проверьте соединение.':e.message)+' Повторите выбор файла.'
     }finally{picker.value='';picker.disabled=false;bar.hidden=true}
   }
-  document.addEventListener('click',e=>{
+  listen('click',e=>{
     for(const menu of uploader.ownerDocument.querySelectorAll('.item details[open]')){
       if(!menu.contains(e.target))menu.open=false
     }
   })
-  document.addEventListener('keydown',e=>{
+  listen('keydown',e=>{
     if(e.key==='Escape')document.querySelectorAll('.item details[open]').forEach(menu=>menu.open=false)
   })
   let prepared
@@ -137,6 +144,7 @@ if(uploader){
     }
   }
 }
+setupFiles()
 const eye=$('#eye')
 function mask(on){
   document.documentElement.classList.toggle('masked',on)

@@ -20,7 +20,9 @@
 </div></header>
 <main class="wrap">
 {% if request.user.is_authenticated %}{% include "actions.html" %}{% endif %}
-{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+{% if quick_tab %}<div id="tabPanel" style="display:contents">{% endif %}
+{% if not request.META.HTTP_X_PDC_TAB %}{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
 {% block content %}{% endblock %}
+{% if quick_tab %}</div>{% endif %}
 </main></body></html>
 

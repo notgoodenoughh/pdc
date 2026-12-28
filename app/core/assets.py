@@ -10,7 +10,7 @@ from django.views.decorators.http import require_safe
 ROOT = Path(__file__).parent
 styles = b"\n".join((ROOT / "templates" / name).read_bytes() for name in (
     "style.html", "mobile.css.html", "paper.html"))
-sources = {"css": styles + b"\n[hidden]{display:none!important}", "js": (ROOT / "pdc.js").read_bytes()}
+sources = {"css": styles + b"\n[hidden]{display:none!important}", "js": (ROOT / "pdc.js").read_bytes() + b"\n" + (ROOT / "tabs.js").read_bytes()}
 urls = {kind: f"/ui/{hashlib.sha256(data).hexdigest()[:20]}.{kind}" for kind, data in sources.items()}
 compressed = {kind: gzip.compress(data, mtime=0) for kind, data in sources.items()}
 

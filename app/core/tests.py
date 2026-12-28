@@ -30,6 +30,17 @@ class CoreTests(TestCase):
         self.client.force_login(User.objects.create_user("another"))
         self.assertEqual(self.client.get("/").status_code, 403)
 
+    def test_quick_tabs(self):
+        for path in ("/", "/delivery/", "/files/"):
+            self.assertEqual(self.client.get(path, HTTP_X_PDC_TAB="1").status_code, 302)
+        self.client.force_login(self.user)
+        for path in ("/", "/delivery/", "/files/"):
+            response = self.client.get(path, HTTP_X_PDC_TAB="1")
+            self.assertContains(response, 'id="tabPanel"', count=1)
+            self.assertIn("no-store", response["Cache-Control"])
+        for path in ("/delivery/new/", "/files/?q=test", "/delivery/?period=week", "/desk/"):
+            self.assertNotContains(self.client.get(path), 'id="tabPanel"')
+
     def test_static_ui(self):
         import gzip
         from .assets import urls

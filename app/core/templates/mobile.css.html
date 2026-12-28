@@ -80,3 +80,7 @@ html:has(.mobiletabs){scroll-padding-bottom:calc(76px + env(safe-area-inset-bott
 .memoList .completedMemo .actions button{background:none}
 .memoList .completedMemo{padding:0}
 @media(max-width:360px){.signed .toptools{gap:0}.signed .toptools .plain{padding:6px}.signed .logo{gap:4px;font-size:18px}}
+
+.mobiletabs a{touch-action:manipulation}
+#tabPanel[aria-busy]::before{content:"";position:fixed;top:0;left:0;right:0;height:2px;z-index:10;background:var(--green);opacity:.45;pointer-events:none}
+.tabNotice:not(:empty){position:fixed;z-index:9;bottom:calc(75px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#133e39;color:white;padding:8px 14px;border-radius:14px;font-size:14px;pointer-events:none}
