@@ -24,6 +24,25 @@ class DeskTests(TestCase):
         self.assertEqual(csrf.post("/sync/", {}).status_code, 403)
         self.assertNotContains(guest.get("/capture/"), "csrfmiddlewaretoken")
 
+    def test_inbox_pages(self):
+        Memo.objects.bulk_create([Memo(text=f"Запись {n}") for n in range(13)])
+        Task.objects.create(title="Скрытая задача")
+        page = self.client.get("/desk/?inbox=1")
+        self.assertNotContains(page, "Скрытая задача")
+        self.assertNotContains(page, "Запись 0")
+        self.assertContains(self.client.get("/desk/?inbox=1&page=2"), "Запись 0")
+        self.assertContains(self.client.get("/desk/"), "Скрытая задача")
+
+    def test_inbox_undo(self):
+        memo = Memo.objects.create(text="Пример")
+        url = f"/desk/process/{memo.pk}/"
+        def change(revision):
+            return self.client.post(url, {"revision": revision}, HTTP_ACCEPT="application/json")
+        self.assertEqual(change(0).json(), {"revision": 1, "processed": True})
+        self.assertEqual(change(0).status_code, 409)
+        self.assertEqual(change(1).json(), {"revision": 2, "processed": False})
+        self.assertEqual(self.client.post(url, {"revision": 2}).status_code, 302)
+
     def test_sync(self):
         for kind, fields, model in [
             ("shift", {"day": "2026-01-01", "amount": "500", "basis": "net"}, Shift),

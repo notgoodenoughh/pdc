@@ -560,3 +560,58 @@ function setupShift(times){
   changed()
 }
 document.querySelectorAll('.times').forEach(setupShift)
+
+const pulse=$('#pulse')
+if(pulse){
+  let pending=false
+  function indicate(state,text){
+    pulse.dataset.state=state
+    pulse.title=text
+    pulse.setAttribute('aria-label','Сервер · '+text)
+  }
+  async function checkServer(){
+    if(document.hidden||pending)return
+    pending=true
+    const slow=setTimeout(()=>indicate('busy','Проверяем связь'),450)
+    try{
+      const response=await request('/system/?pulse=1')
+      if(!response.ok)throw Error()
+      const {state,text}=await response.json()
+      indicate(state,text)
+    }catch{indicate('down','Ответ не получен. Проверьте сеть и вход.')}
+    finally{clearTimeout(slow);pending=false}
+  }
+  window.addEventListener('offline',()=>indicate('down','Нет сети'))
+  window.addEventListener('online',checkServer)
+  document.addEventListener('visibilitychange',checkServer)
+  setInterval(checkServer,90000)
+}
+for(const form of document.querySelectorAll('form[data-process]')){
+  const row=form.closest('.journal-row'),button=form.querySelector('button')
+  const original=button.textContent
+  const message=document.createElement('span')
+  message.setAttribute('role','status')
+  form.before(message)
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(button.disabled)return
+    button.disabled=true
+    message.textContent='Сохранение…'
+    try{
+      const response=await request(form.action,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}})
+      if(!response.ok)throw Error()
+      const result=await response.json()
+      form.elements.revision.value=result.revision
+      const changed=row.classList.toggle('completedMemo')
+      for(const field of row.querySelectorAll('small,a'))field.hidden=changed
+      message.textContent=changed?(result.processed?'Разобрано':'Возвращено'):''
+      button.textContent=changed?'Отменить':original
+      const next=$('[data-next]')
+      if(next&&changed){
+        next.href=location.href
+        next.textContent='Обновить список →'
+      }
+      button.disabled=false
+    }catch{message.textContent='Обновите список для сверки.'}
+  }
+}

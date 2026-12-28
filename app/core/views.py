@@ -24,7 +24,9 @@ from .models import LoginWindow, Workspace
 
 
 def navigation(request):
-    return {"modules": [(reverse(prefix + ":home"), label)
+    from .assets import urls
+    from .extra import pulse
+    return {"pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
                         for _, prefix, label in settings.MODULES]}
 
 

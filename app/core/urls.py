@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.urls import include, path
 
-from . import views, sync, extra
+from . import views, sync, extra, assets
 
 def module_routes(modules):
     return [path(prefix + "/", include((package + ".urls", prefix)))
@@ -9,6 +9,7 @@ def module_routes(modules):
 
 
 urlpatterns = [
+    *[path(url[1:], assets.asset, {"kind": kind}) for kind, url in assets.urls.items()],
     path("system/", extra.system, name="system"),
     path("organizer.json", extra.export),
     path("capture/", sync.asset, {"name": "capture"}),

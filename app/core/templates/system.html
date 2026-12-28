@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block content %}
 <section class="narrow side"><h1>Сервер</h1>
+{% with health=pulse %}{% if health.state == "warn" %}<p role="status">{{ health.text }}</p>{% endif %}{% endwith %}
 <p>Приложение отвечает · {{ host }}</p>
 <p>Свободно · {{ free }} ГиБ</p>
 {% if uptime != None %}<p>Устройство работает · {{ uptime }} ч</p>{% endif %}

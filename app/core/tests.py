@@ -30,6 +30,33 @@ class CoreTests(TestCase):
         self.client.force_login(User.objects.create_user("another"))
         self.assertEqual(self.client.get("/").status_code, 403)
 
+    def test_static_ui(self):
+        import gzip
+        from .assets import urls
+        for url in urls.values():
+            plain = self.client.get(url)
+            packed = self.client.get(url, HTTP_ACCEPT_ENCODING="gzip, br")
+            self.assertEqual(plain.status_code, 200)
+            self.assertIn("immutable", packed["Cache-Control"])
+            self.assertEqual(gzip.decompress(packed.content), plain.content)
+            self.assertNotIn("Content-Encoding", self.client.get(url, HTTP_ACCEPT_ENCODING="gzip;q=0"))
+            self.assertNotIn("sessionid", packed.cookies)
+        self.client.force_login(self.user)
+        self.assertIn("no-store", self.client.get("/")["Cache-Control"])
+
+    def test_server_pulse(self):
+        url = "/system/?pulse=1"
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.user)
+        with patch("core.extra.backup_status", return_value={"warning": "Копия просрочена"}):
+            self.assertEqual(self.client.get(url).json()["state"], "warn")
+            self.assertContains(self.client.get("/desk/"), 'data-state="warn"')
+        with patch("core.extra.shutil.disk_usage") as disk:
+            disk.return_value.free = 1
+            self.assertEqual(self.client.get(url).json()["state"], "warn")
+            disk.return_value.free = 2**32
+            self.assertEqual(self.client.get(url).json()["state"], "ok")
+
     def test_csrf(self):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post("/login/", {"password": self.password}).status_code, 403)

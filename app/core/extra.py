@@ -17,7 +17,18 @@ def read_value(name, converter=str):
         return None
 
 
+def pulse():
+    vault = backup_status(timezone.now(), "UTC")
+    if vault and vault["warning"]:
+        return {"state": "warn", "text": vault["warning"]}
+    if shutil.disk_usage(settings.DATA).free < 1024**3:
+        return {"state": "warn", "text": "Свободно меньше 1 ГиБ"}
+    return {"state": "ok", "text": "Сервер отвечает"}
+
+
 def system(request):
+    if request.GET.get("pulse") == "1":
+        return JsonResponse(pulse())
     thermal = "/sys/class/thermal/thermal_zone81/"
     battery = "/sys/class/power_supply/battery/"
     temp = None

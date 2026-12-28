@@ -1,0 +1,29 @@
+"""Только общие ресурсы без данных владельца."""
+import gzip
+import hashlib
+from pathlib import Path
+
+from django.contrib.auth.decorators import login_not_required
+from django.http import HttpResponse
+from django.views.decorators.http import require_safe
+
+ROOT = Path(__file__).parent
+styles = b"\n".join((ROOT / "templates" / name).read_bytes() for name in (
+    "style.html", "mobile.css.html", "paper.html"))
+sources = {"css": styles + b"\n[hidden]{display:none!important}", "js": (ROOT / "pdc.js").read_bytes()}
+urls = {kind: f"/ui/{hashlib.sha256(data).hexdigest()[:20]}.{kind}" for kind, data in sources.items()}
+compressed = {kind: gzip.compress(data, mtime=0) for kind, data in sources.items()}
+
+
+@login_not_required
+@require_safe
+def asset(request, kind):
+    content_type = "text/css" if kind == "css" else "text/javascript"
+    encodings = request.headers.get("Accept-Encoding", "").lower().split(",")
+    zipped = "gzip" in (item.strip() for item in encodings)
+    response = HttpResponse((compressed if zipped else sources)[kind], content_type=content_type + "; charset=utf-8")
+    if zipped:
+        response["Content-Encoding"] = "gzip"
+    response["Vary"] = "Accept-Encoding"
+    response.static_ui = True
+    return response

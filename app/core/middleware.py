@@ -7,9 +7,10 @@ class PrivatePages:
 
     def __call__(self, request):
         response = self.get_response(request)
-        response["Cache-Control"] = "private, no-store"
+        response["Cache-Control"] = ("private, max-age=31536000, immutable"
+                                     if getattr(response, "static_ui", False) else "private, no-store")
         response["Content-Security-Policy"] = (
-            "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+            "default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; "
             "script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; "
             "frame-ancestors 'none'; base-uri 'none'"
         )

@@ -2,7 +2,8 @@ import calendar
 from datetime import timedelta
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponse, FileResponse
+from django.http import HttpResponse, FileResponse, JsonResponse
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -16,9 +17,12 @@ from .models import Memo, Task
 
 def home(request):
     done = request.GET.get("done") == "1"
+    inbox = request.GET.get("inbox") == "1"
+    memos = Paginator(Memo.objects.filter(processed=done).defer("content"), 12)
+    tasks = Paginator(Task.objects.filter(completed__isnull=not done), 20)
     return render(request, "desk/home.html", dict(
-        tasks=Task.objects.filter(completed__isnull=not done),
-        memos=Memo.objects.filter(processed=done).defer("content"), done=done, today=today()))
+        tasks=None if inbox else tasks.get_page(request.GET.get("tasks")),
+        memos=memos.get_page(request.GET.get("page")), inbox=inbox, done=done, today=today()))
 
 
 def memo(request, pk=None):
@@ -89,4 +93,6 @@ def process(request, pk):
     if str(obj.revision) != request.POST.get("revision") or not Memo.objects.filter(
             pk=pk, revision=obj.revision).update(processed=not obj.processed, revision=F("revision")+1):
         return HttpResponse("Запись изменилась. Обновите список.", status=409)
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"revision": obj.revision + 1, "processed": not obj.processed})
     return redirect("desk:home")

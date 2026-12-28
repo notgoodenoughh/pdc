@@ -1,4 +1,9 @@
 {% extends "base.html" %}{% block content %}
+{% if inbox %}
+<div class="narrow"><div class="row"><h1>{% if done %}Разобранные{% else %}Входящие{% endif %}</h1>
+<a class="btn" href="{% url 'desk:memo' %}">＋ Запись</a></div>
+<div class="actions"><a href="/desk/">Мои дела</a><a href="?inbox=1&done={{ done|yesno:'0,1' }}">{% if done %}К открытым{% else %}Разобранные{% endif %} →</a></div>
+{% else %}
 <div class="row"><h1>{% if done %}Завершённые{% else %}Мои дела{% endif %}</h1>
 <a href="{% if done %}?done=0{% else %}?done=1{% endif %}">{% if done %}К открытым{% else %}История{% endif %} →</a></div>
 <div class="grid space"><section><div class="row"><h2>Задачи</h2><a class="btn" href="{% url 'desk:task' %}">＋ Задача</a></div>
@@ -7,12 +12,20 @@
 <small>{% if done %}Выполнено {{ t.completed|date:"d.m.Y" }}{% elif t.due %}{% if t.due < today %}Просрочено · {% endif %}{{ t.due|date:"d.m.Y" }}{% else %}Без срока{% endif %}{% if t.repeat %} · {{ t.get_repeat_display }}{% endif %}</small>
 {% if t.source_id %}<a href="{% url 'desk:edit' t.source_id %}">К записи</a>{% endif %}</div>
 {% if not done %}<form method="post" action="{% url 'desk:complete' t.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ t.revision }}"><button class="secondary" aria-label="Выполнить {{ t.title }}">✓</button></form>{% endif %}</div>
-{% empty %}<p>Задач пока нет.</p>{% endfor %}</section>
-<aside class="card"><div class="row"><h2>Входящие</h2><a class="btn secondary" href="{% url 'desk:memo' %}">＋ Запись</a></div>
+{% empty %}<p>Задач пока нет.</p>{% endfor %}<div class="actions">
+{% if tasks.has_previous %}<a href="?done={{ done|yesno:'1,0' }}&tasks={{ tasks.previous_page_number }}&page={{ memos.number }}">← Назад</a>{% endif %}
+{% if tasks.has_next %}<a href="?done={{ done|yesno:'1,0' }}&tasks={{ tasks.next_page_number }}&page={{ memos.number }}">Дальше →</a>{% endif %}
+</div></section>
+{% endif %}
+<aside class="card memoList">{% if not inbox %}<div class="row"><h2><a href="?inbox=1&done={{ done|yesno:'1,0' }}">Входящие →</a></h2><a class="btn secondary" href="{% url 'desk:memo' %}">＋ Запись</a></div>{% endif %}
 {% for m in memos %}<div class="journal-row"><div>
 <small>{{ m.created|date:"d.m.Y H:i" }}</small><a href="{% url 'desk:edit' m.pk %}">{{ m.text|truncatechars:160|default:"Открыть файл" }}</a>
 {% if m.filename %}<small>{{ m.filename }}</small>{% endif %}
 <div class="actions">{% if not done %}<a href="{% url 'desk:task' %}?memo={{ m.pk }}">В задачу</a>{% endif %}
-<form method="post" action="{% url 'desk:process' m.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ m.revision }}"><button class="plain">{% if done %}Вернуть{% else %}Разобрано{% endif %}</button></form></div>
-</div></div>{% empty %}<p>Записей пока нет.</p>{% endfor %}</aside></div>
+<form data-process method="post" action="{% url 'desk:process' m.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ m.revision }}"><button class="plain">{% if done %}Вернуть{% else %}Разобрано{% endif %}</button></form></div>
+</div></div>{% empty %}<p>Записей пока нет.</p>{% endfor %}
+<div class="actions" data-pages>
+{% if memos.has_previous %}<a href="?inbox={{ inbox|yesno:'1,0' }}&done={{ done|yesno:'1,0' }}&page={{ memos.previous_page_number }}&tasks={{ tasks.number }}">← Назад</a>{% endif %}
+{% if memos.has_next %}<a data-next href="?inbox={{ inbox|yesno:'1,0' }}&done={{ done|yesno:'1,0' }}&page={{ memos.next_page_number }}&tasks={{ tasks.number }}">Дальше →</a>{% endif %}
+</div></aside></div>
 {% endblock %}

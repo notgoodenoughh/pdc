@@ -64,3 +64,19 @@ html:has(.mobiletabs){scroll-padding-bottom:calc(76px + env(safe-area-inset-bott
 .actionSheet[open]{animation:sheetIn 150ms ease-out}
 @keyframes sheetIn{from{transform:translateY(12px);opacity:0}}
 }
+
+#pulse{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--muted,#52666b)}
+#pulse:after{content:"";position:absolute;right:6px;bottom:8px;width:9px;height:9px;border-radius:50%;background:#128555;box-shadow:0 0 0 2px var(--sheet,white)}
+#pulse[data-state=warn]:after{background:#e5860b}
+#pulse[data-state=down]:after{background:#db3a40}
+#pulse[data-state=busy]:after{background:transparent;border:2px solid currentColor;border-top-color:transparent}
+@media(prefers-reduced-motion:no-preference){#pulse[data-state=busy]:after{animation:checking .8s linear infinite}@keyframes checking{to{transform:rotate(360deg)}}}
+.memoList{margin-top:12px;padding:4px 16px}
+.grid .memoList{margin-top:0}
+.memoList .journal-row>div{width:100%;overflow-wrap:anywhere}
+.memoList .actions{justify-content:space-between;margin:0}
+.memoList .actions :is(button,a){display:flex;align-items:center;min-height:44px}
+.memoList .actions button{background:#e7f2ef;color:#105e56}
+.memoList .completedMemo .actions button{background:none}
+.memoList .completedMemo{padding:0}
+@media(max-width:360px){.signed .toptools{gap:0}.signed .toptools .plain{padding:6px}.signed .logo{gap:4px;font-size:18px}}
