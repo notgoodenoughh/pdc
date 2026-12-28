@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}<section class="narrow"><h2>{{ title }}</h2>
+<form method="post" class="journal">{% csrf_token %}{{ form.as_p }}
+<div class="actions"><button>Сохранить</button><a href="/files/">Отмена</a></div></form></section>{% endblock %}

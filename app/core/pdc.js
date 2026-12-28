@@ -19,6 +19,77 @@ if(box){
   $('[data-close]').onclick=()=>box.close()
   box.onclick=e=>{if(e.target===box)box.close()}
 }
+const uploader=$('#uploader')
+if(uploader){
+  const picker=$('#picker'),status=$('#feedback'),bar=$('#transfer')
+  picker.onchange=()=>uploadFiles(Array.from(picker.files))
+  document.addEventListener('paste',event=>{
+    if(event.clipboardData?.files.length){
+      event.preventDefault()
+      if(confirm('Загрузить файлы из буфера обмена в PDC?'))uploadFiles(Array.from(event.clipboardData.files))
+    }
+  })
+  async function uploadFiles(files){
+    if(picker.disabled)return
+    if(!files.length)return
+    picker.disabled=true
+    const step=Number(uploader.dataset.chunk)
+    let saved=0
+    try{
+      for(const file of files){
+        if(file.size>Number(uploader.dataset.max))throw Error(file.name+' больше 64 МиБ.')
+        const token=crypto.randomUUID()
+        bar.hidden=false
+        bar.max=file.size||1
+        bar.value=0
+        for(let offset=0;offset<Math.max(1,file.size);offset+=step){
+          status.textContent='Загрузка '+(saved+1)+' из '+files.length+' · '+file.name
+          const data=new FormData(uploader)
+          data.set('part',file.slice(offset,offset+step),'part')
+          for(const [key,value] of Object.entries({name:file.name,size:file.size,offset,token,folder:uploader.dataset.folder}))data.set(key,value)
+          const res=await fetch(uploader.action,{method:'POST',body:data})
+          if(res.redirected||res.status===403)throw Error('Войдите в PDC заново.')
+          const result=await res.json()
+          if(!res.ok)throw Error(result.error||'Ошибка загрузки.')
+          bar.value=offset+step
+          if(result.saved)break
+          if(offset+step>=file.size)throw Error('Загрузка не подтверждена.')
+        }
+        saved++
+      }
+      location.assign('/files/'+(uploader.dataset.folder?'?folder='+uploader.dataset.folder:''))
+    }catch(e){
+      status.textContent='Сохранено: '+saved+'. '+(e instanceof TypeError?'Проверьте соединение.':e.message)+' Повторите выбор файла.'
+    }finally{picker.value='';picker.disabled=false;bar.hidden=true}
+  }
+  let prepared
+  for(const button of document.querySelectorAll('.drive .share')){
+    button.onclick=async()=>{
+      const link=button.previousElementSibling
+      const fallback=()=>{button.textContent='Через скачанный файл';link.click()}
+      if(!navigator.canShare||!navigator.share)return fallback()
+      try{
+        if(prepared?.button===button){
+          await navigator.share({files:[prepared.file]})
+          prepared=null
+          button.textContent='Поделиться'
+          return
+        }
+        if(prepared)prepared.button.textContent='Поделиться'
+        prepared=null
+        button.disabled=true
+        button.textContent='Подготовка…'
+        const r=await fetch(link.href)
+        if(!r.ok||r.redirected)throw Error()
+        const file=new File([await r.blob()],button.dataset.name,{type:'application/octet-stream'})
+        if(!navigator.canShare({files:[file]}))return fallback()
+        prepared={button,file}
+        button.textContent='Отправить сейчас'
+      }catch(e){if(e.name!=='AbortError')fallback()}
+      finally{button.disabled=false}
+    }
+  }
+}
 const eye=$('#eye')
 function mask(on){
   document.documentElement.classList.toggle('masked',on)
@@ -392,8 +463,6 @@ function setupShift(times){
         if(!r.ok||r.redirected)throw Error()
         const p=await r.json()
         if(id!==seq)return
-        const box=form.querySelector('#handoffs')
-        if(box)box.hidden=!p.offer&&!form.elements.handoffs.value&&!box.querySelector('.errorlist')
         week(p.days||{})
         warning.hidden=!p.count
         warning.textContent='За этот день уже есть запись. Не повторяйте дневной итог.'

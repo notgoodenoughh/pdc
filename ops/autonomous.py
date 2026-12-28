@@ -59,7 +59,8 @@ def once():
         return
     pending = next(auto.glob("*.age"), None)
     if pending is None:
-        data = subprocess.check_output([sys.executable, "-B", current / "ops/snapshot.py"], timeout=180)
+        data = subprocess.check_output([sys.executable, "-B", current / "ops/snapshot.py", "--external"],
+                                       timeout=7200)
         pending = auto / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + current.name + ".age")
         tmp = auto / "new.partial"
         tmp.write_bytes(data)

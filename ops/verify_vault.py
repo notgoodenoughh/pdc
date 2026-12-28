@@ -16,7 +16,7 @@ def fetch(endpoint, binary=False):
     request.add_unredirected_header("Authorization", "Bearer " + credential())
     if binary:
         request.add_header("Accept", "application/octet-stream")
-    with urlopen(request, timeout=40) as response:
+    with urlopen(request, timeout=300 if binary else 40) as response:
         return response.read() if binary else json.load(response)
 
 
@@ -51,7 +51,16 @@ def github_state():
     return {"name": name, "sha256": digest}
 
 
-def verify(without_phone=False):
+def fetch_object(key, digest):
+    release = fetch("/releases/tags/object-" + key)
+    asset = next(a for a in release["assets"] if a["name"] == key + ".age")
+    data = fetch("/releases/assets/" + str(asset["id"]), binary=True)
+    if release["body"] != "SHA-256 " + hashlib.sha256(data).hexdigest():
+        raise ValueError("Повреждение внешнего объекта")
+    return data
+
+
+def verify(without_phone=False, target=None):
     state = github_state() if without_phone else json.loads(run("cat pdc/auto/success.json"))
     digest = state["sha256"]
     name = state["name"]
@@ -66,11 +75,13 @@ def verify(without_phone=False):
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         path = Path(folder) / name
         path.write_bytes(data)
-        decrypt(path, Path(folder) / "restored.sqlite3")
+        decrypt(path, target or Path(folder) / "restored.sqlite3", fetch_object)
     print("Verified", release["html_url"], len(data))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--without-phone", action="store_true", help="Найти снимок в GitHub без SSH")
-    verify(parser.parse_args().without_phone)
+    parser.add_argument("--target", type=Path, help="Новая база в отдельном каталоге вместе с objects")
+    args = parser.parse_args()
+    verify(args.without_phone, args.target)

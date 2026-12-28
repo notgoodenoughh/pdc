@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Файлы{% endblock %}
+{% block content %}
+<style>
+.drive{max-width:820px;margin:auto}.drive h1,.drive h2{margin:0}.drive .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.drive .top{margin:20px 0 14px}.drive .top a{font-size:14px;padding:10px 12px;border-radius:12px}
+.drive [aria-current=page]{background:#105e56;color:white}.drive #picker{position:absolute;inset:0;cursor:pointer;opacity:0;width:100%;height:100%;padding:0;margin:0}
+.drive .upload{position:relative;overflow:hidden;cursor:pointer;display:inline-block;background:#105e56;color:white}
+.drive .upload:focus-within{outline:2px solid #d88a26}.drive .search{display:flex;gap:8px;align-items:center;margin:14px 0}
+.drive .search input{margin:0;min-width:0;flex:1}.drive .search button{white-space:nowrap}.drive button,.drive .touch{min-height:44px}
+.drive .item{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:0 10px}
+.drive .item small{display:block;font-size:13px}.drive .item .tools{grid-column:2;gap:14px;font-size:14px}
+.drive .tools a,.drive .share{display:inline-flex;align-items:center;min-height:42px}
+.drive .share{padding:0;background:transparent;color:var(--green);font-size:14px}
+.drive .star{font-size:23px;background:transparent;color:var(--green);padding:0;width:42px}
+.drive .icon{width:42px;border-radius:12px;color:#0b574b;background:#dff2e7;text-align:center;line-height:42px}
+.drive summary{cursor:pointer;padding:12px 0;font-weight:600}.drive progress{width:100%;accent-color:#105e56}
+.drive .folder{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.drive .folder a:first-child{flex:1}.drive .status{padding:8px 0}.drive .status:empty{display:none}
+@media(max-width:480px){.drive section{padding:14px}.drive .search button{padding:10px}.drive .item .tools{grid-column:1/-1;gap:14px;padding-left:4px}}
+</style>
+<div class="drive">
+<div class="row"><h1>Файлы</h1><form id="uploader" action="{% url 'files:upload' %}" method="post" enctype="multipart/form-data" data-max="{{ limit }}" data-chunk="{{ chunk }}" data-folder="{{ current.pk|default:'' }}">
+{% csrf_token %}<label class="btn upload">＋ Загрузить<input id="picker" type="file" multiple></label></form></div>
+<small>Занято {{ used|filesizeformat }} · свободно на устройстве {{ free|filesizeformat }}</small>
+<p><small>До 64 МиБ на файл · {% if current %}в папку «{{ current.name }}»{% else %}без папки{% endif %}</small></p>
+<noscript>Для загрузки включите JavaScript.</noscript>
+<progress id="transfer" hidden></progress><p role="status" id="feedback" class="status"></p>
+<div class="tools top"><a href="/files/" {% if not stars and not current %}aria-current="page"{% endif %}>Недавние</a><a href="?view=stars" {% if stars %}aria-current="page"{% endif %}>Избранное</a><a href="{% url 'files:folder' %}">＋ Папка</a></div>
+<section>
+{% if current %}<div class="row"><h2>{{ current.name }}</h2><a href="{% url 'files:rename' current.pk %}">Переименовать</a></div>{% endif %}
+{% if folders and not current and not stars %}<details {% if not q %}open{% endif %}><summary>Папки · {{ folders|length }}</summary>
+{% for f in folders %}<div class="folder"><a href="?folder={{ f.pk }}">{{ f.name }} →</a></div>{% endfor %}</details>{% endif %}
+<form class="search" method="get">{% if current %}<input type="hidden" name="folder" value="{{ current.pk }}">{% endif %}{% if stars %}<input type="hidden" name="view" value="stars">{% endif %}
+<input type="search" aria-label="Поиск по имени" name="q" value="{{ q }}" placeholder="Поиск по имени" maxlength="220"><button class="secondary">Найти</button></form>
+{% for doc in page %}
+<div class="item"><form method="post" action="{% url 'files:star' doc.pk %}?{{ request.GET.urlencode }}">{% csrf_token %}<input type="hidden" name="revision" value="{{ doc.revision }}">
+{% if doc.favorite %}<input type="hidden" name="remove" value="1">{% endif %}
+<button class="star" aria-label="Избранное · {{ doc.name }}" aria-pressed="{{ doc.favorite|yesno:'true,false' }}">{% if doc.favorite %}★{% else %}☆{% endif %}</button></form>
+<div><a class="filename" href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}">{{ doc.name }}</a>
+<small>{{ doc.blob.size|filesizeformat }} · {{ doc.created|date:"d.m.Y" }}{% if doc.folder and not current %} · {{ doc.folder }}{% endif %}{% if doc.awaiting %} · ждёт копии{% endif %}</small></div>
+<div class="tools"><a href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}">Скачать</a><button type="button" class="share" data-name="{{ doc.name }}">Поделиться</button><a href="{% url 'files:edit' doc.pk %}">Изменить</a></div>
+</div>
+{% empty %}<p>{% if q %}Совпадений нет.{% elif stars %}Отметьте файл звёздочкой.{% else %}Загрузите файл с телефона или компьютера.{% endif %}</p>{% endfor %}
+<div class="row">{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}">← Назад</a>{% endif %}{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}">Дальше →</a>{% endif %}</div>
+{% if inbox %}<details><summary>Из входящих · {{ inbox|length }}</summary>{% for memo in inbox %}<div class="row"><a href="{% url 'desk:file' memo.pk %}">{{ memo.filename }}</a><form method="post" action="{% url 'files:import' memo.pk %}">{% csrf_token %}<button class="secondary">В файлы</button></form></div>{% endfor %}</details>{% endif %}
+</section>
+</div>{% endblock %}

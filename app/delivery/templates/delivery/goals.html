@@ -29,7 +29,7 @@
 {% if c.offer %}<p>Бонус сверх заказов · {{ g.amount|rub }}</p>{% else %}<p>После топлива и расходов</p>{% endif %}
 <div class="meter"><div style="width:{{ c.percent }}%"></div></div>
 <div class="row"><b>{% if c.offer %}{{ c.done }} из {{ g.target }} вручений{% else %}{{ c.done|rub }} из {{ g.amount|rub }}{% endif %}</b><small>{{ c.percent }}%</small></div>
-{% if c.offer %}<small>{% if g.checked %}Сверено по {{ g.checked|date:"d.m" }} включительно. Далее по сменам.{% else %}Оценка по сменам. Сверить счётчик можно через «Изменить».{% endif %}</small>{% endif %}
+{% if c.offer %}<small>{% if g.checked %}Сверено по {{ g.checked|date:"d.m" }} включительно. Далее по сменам.{% else %}Вручения по дневному числу заказов с учётом прежних уточнений. Сверить счётчик можно через «Изменить».{% endif %}</small>{% endif %}
 {% if c.boundary %}<p class="notice">Смена пересекает срок цели. Сверьте вручения с Яндекс Про.</p>{% endif %}
 {% if c.missing %}<p class="notice">Неполные данные · смен без {% if c.offer %}вручений{% else %}итога{% endif %} {{ c.missing }}. Расчёт предварительный.</p>{% elif c.estimated %}<small>Содержит оценки</small>{% endif %}
 {% if not c.left %}<strong>{% if c.offer %}Порог достигнут{% elif c.missing %}Предварительно цель достигнута{% else %}Цель достигнута{% endif %}</strong>

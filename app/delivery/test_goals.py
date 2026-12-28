@@ -46,6 +46,11 @@ class Targets(TestCase):
 
     def test_legacy_and_late(self):
         row = self.shift(handoffs=None)
+        stats = progress(self.offer, [row], self.days, self.day)
+        self.assertEqual((stats["missing"], stats["done"], stats["rate"]), (0, 10, D("2.50")))
+        row.item.handoffs = 0
+        self.assertEqual(row.item.goal_count, 0)
+        row.item.handoffs = row.item.orders = None
         stats = progress(self.offer, [row], [], self.day)
         self.assertEqual((stats["missing"], stats["done"], stats["per"]), (1, 0, None))
         self.assertTrue(progress(self.offer, [], self.days, date(2027, 1, 1))["expired"])
@@ -94,6 +99,19 @@ class Targets(TestCase):
         self.assertEqual(Shift.objects.get().orders, 10)
         Shift.objects.update(archived=True)
         self.assertContains(self.client.get("/delivery/goals/"), "0 из 115")
+
+    def test_daily_counter(self):
+        now = today()
+        Goal.objects.create(kind="offer", first=now, last=now, target=115, amount=14000)
+        self.assertNotContains(self.client.get("/delivery/new/"), 'name="handoffs"')
+        self.assertNotContains(self.client.get("/capture/"), 'name="handoffs"')
+        shift = Shift.objects.create(day=now, orders=18)
+        self.assertContains(self.client.get("/delivery/goals/"), "18 из 115")
+        self.assertIsNone(shift.handoffs)
+        shift.handoffs = 22
+        shift.save()
+        self.assertContains(self.client.get("/delivery/goals/"), "22 из 115")
+        self.assertContains(self.client.get(f"/delivery/shift/{shift.pk}/edit/"), 'name="handoffs"')
 
     def test_form_roundtrip(self):
         now = today()

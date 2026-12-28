@@ -66,6 +66,10 @@ class Shift(Trip, Terms):
     extra_times = models.JSONField(default=list, editable=False)
 
     @property
+    def goal_count(self):
+        return self.orders if self.handoffs is None else self.handoffs
+
+    @property
     def intervals(self):
         if not (self.start and self.end):
             return []

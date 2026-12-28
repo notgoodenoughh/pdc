@@ -23,7 +23,7 @@ PY
 sed "s|@ROOT@|$root|g" ops/nginx.conf > gateway.conf
 nginx -t -p "$root/" -c "$release/gateway.conf"
 mkdir -p testdata
-PDC_DATA="$release/testdata" python app/manage.py test core delivery desk garage --noinput
+PDC_DATA="$release/testdata" python app/manage.py test core delivery desk garage drive --noinput
 python app/manage.py check --deploy --settings=core.poco
 # Сервисы устанавливаются один раз, каждый запуск читает current заново.
 service="$PREFIX/var/service"
@@ -70,5 +70,14 @@ done
 if [ -n "${old:-}" ]; then
     sv up "$service/pdc-web"
     sv up "$service/pdc-gateway"
+fi
+# Служба остаётся отдельной от приложения. Старый скрипт сохраняем рядом с копией.
+if [ -n "${backup_dir:-}" ] && [ -f "$root/auto/autonomous.py" ] && [ -e "$service/pdc-vault" ]; then
+    if ! cmp -s ops/autonomous.py "$root/auto/autonomous.py"; then
+        cp "$root/auto/autonomous.py" "$backup_dir/autonomous.py"
+        cp ops/autonomous.py "$root/auto/autonomous.new"
+        mv "$root/auto/autonomous.new" "$root/auto/autonomous.py"
+        sv restart "$service/pdc-vault"
+    fi
 fi
 echo "active=$1"

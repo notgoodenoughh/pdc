@@ -22,7 +22,7 @@ from pdc import SSH, restore
 ROOT = Path("private/poco")
 TLS = ROOT / "tls"
 URL = "https://192.168.1.10:8443"
-SERVER = ("nginx.conf", "install.sh", "pdc-web", "pdc-gateway", "snapshot.py")
+SERVER = ("nginx.conf", "install.sh", "pdc-web", "pdc-gateway", "snapshot.py", "filevault.py", "vault.py", "autonomous.py")
 SSH_CMD = [*SSH[:-1], "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", SSH[-1]]
 
 
@@ -129,12 +129,14 @@ def check():
     print("OK HTTPS, mTLS, login")
 
 
-def decrypt(source, target):
+def decrypt(source, target, fetch=None):
+    from ops.filevault import recover_files
     key = pyrage.x25519.Identity.from_str((ROOT / "recovery.key").read_text().strip())
     raw = pyrage.decrypt(source.read_bytes(), [key])
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         db = Path(folder) / "snapshot.sqlite3"
         db.write_bytes(raw)
+        recover_files(db, source.parent / "objects", key, fetch)
         restore(db, target)
     with closing(sqlite3.connect(target)) as db:
         if db.execute("SELECT COUNT(*) FROM django_session").fetchone()[0]:
@@ -154,7 +156,12 @@ def backup():
     with target.open("xb") as f:
         f.write(data)
     with tempfile.TemporaryDirectory(dir=ROOT) as temp:
-        decrypt(target, Path(temp) / "restored.sqlite3")
+        def get_file(key, digest):
+            cached = target.parent / "objects" / (key + ".age")
+            if cached.exists():
+                return cached.read_bytes()
+            return run("age -R pdc/recipient pdc/data/objects/" + digest)
+        decrypt(target, Path(temp) / "restored.sqlite3", get_file)
     target.with_suffix(".sha256").write_text(hashlib.sha256(data).hexdigest())
     print("Проверено", target)
 

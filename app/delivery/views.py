@@ -17,10 +17,6 @@ from .records import editor
 from .insights import breakdown, thresholds
 
 
-def has_offer(day):
-    return day and Goal.objects.filter(kind="offer", archived=False, first__lte=day, last__gte=day).exists()
-
-
 def url(name, *args):
     return reverse("delivery:" + name, args=args)
 
@@ -71,7 +67,6 @@ def preview(request):
     result = {"valid": valid}
     day = form.cleaned_data.get("day")
     if day:
-        result["offer"] = has_offer(day)
         active = Shift.objects.filter(archived=False).exclude(token=form.cleaned_data.get("token"))
         result["count"] = active.filter(day=day).count()
         previous = active.filter(day__lt=day, start__isnull=False, end__isnull=False).first()
@@ -115,7 +110,7 @@ def shift(request, pk=None):
 
     return editor(request, form, "Изменить смену" if pk else "Записать смену",
                   destination, url("detail", pk) if pk else url("home"), quick=True,
-                  saved_on=saved_on, current_day=today(), offer=has_offer(item.day if item else initial["day"]))
+                  saved_on=saved_on, current_day=today())
 
 
 def defaults(request):
@@ -236,7 +231,7 @@ def export(request, kind):
             "version": 1, "units": "₽, км, л, мин, %, л/100 км, ₽/л, ₽/км",
             "goals": [fields(g) for g in goals], "schedules": [fields(s) for s in schedules],
             "parameters": fields(params) if params else {},
-            "shifts": [dict(fields(r.item), calculated={k: v for k, v in vars(r).items() if k != "item"})
+            "shifts": [dict(fields(r.item), calculated={k: v for k, v in vars(r).items() if k != "item"}, goal_count=r.item.goal_count)
                        for r in rows],
             "payments": [fields(p) for p in payments], "scenarios": [fields(p) for p in scenarios],
         }, json_dumps_params={"ensure_ascii": False, "indent": 2})
@@ -246,7 +241,7 @@ def export(request, kind):
         writer = csv.writer(response, delimiter=";", quoting=csv.QUOTE_ALL)
         writer.writerow(["Дата", "Валовой, ₽", "После удержаний, ₽", "Топливо, ₽", "Вывод, ₽",
                          "Прочие, ₽", "Остаток, ₽", "Прибыль, ₽", "Минуты", "Км", "Заказы",
-                         "Бонус, ₽", "Оценка", "Комментарий", "Промежутки", "Вручения"])
+                         "Бонус, ₽", "Оценка", "Комментарий", "Промежутки", "Вручения для цели"])
         for r in rows:
             if r.item.archived:
                 continue
@@ -254,7 +249,7 @@ def export(request, kind):
             if note.lstrip().startswith(("=", "+", "-", "@")):
                 note = "'" + note
             values = [r.item.day, r.gross, r.net, r.fuel, r.fee, r.item.extra, r.result, r.profit,
-                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note, r.item.interval_text, r.item.handoffs]
+                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note, r.item.interval_text, r.item.goal_count]
             writer.writerow(str(x).replace(".", ",") if isinstance(x, D) else x for x in values)
     else:
         raise Http404

@@ -16,7 +16,7 @@ def progress(goal, rows, schedule, now):
                    and d not in used and (not goal.checked or d > goal.checked))
     n = len(dates)
     relevant = [r for r in shifts if not goal.checked or r.item.day > goal.checked]
-    known = [r.item.handoffs if offer else r.result for r in relevant]
+    known = [r.item.goal_count if offer else r.result for r in relevant]
     done = (goal.confirmed or 0) + sum(x for x in known if x is not None)
     target = goal.target if offer else goal.amount
     left = max(0, target - done)
@@ -34,7 +34,7 @@ def progress(goal, rows, schedule, now):
     sample = []
     for r in rows:
         if now - timedelta(days=89) <= r.item.day <= now and r.minutes:
-            value = r.item.handoffs if offer else (r.without if r.without is not None else r.result)
+            value = r.item.goal_count if offer else (r.without if r.without is not None else r.result)
             if value is not None:
                 sample.append((value, r.minutes))
     count = len(sample)

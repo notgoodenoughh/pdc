@@ -1,6 +1,6 @@
 # Personal Data Center · доставка, дела и автомобиль
 
-[Мобильное руководство](MOBILE.md) · [Карточка автомобиля](https://pdc.pero-web.ru:8443/garage/profile/) · [Входящие](https://pdc.pero-web.ru:8443/desk/new/) · [Быстрая запись](https://pdc.pero-web.ru:8443/capture/)
+[Хранилище](FILES.md) · [Мобильное руководство](MOBILE.md) · [Карточка автомобиля](https://pdc.pero-web.ru:8443/garage/profile/) · [Входящие](https://pdc.pero-web.ru:8443/desk/new/) · [Быстрая запись](https://pdc.pero-web.ru:8443/capture/)
 
 **Рабочая установка POCO** — [открыть PDC](https://pdc.pero-web.ru:8443/) · [резервный адрес дома](https://192.168.1.10:8443/). Выберите сертификат PDC pc. На POCO перенесён пароль владельца с Windows. Базы остаются отдельными, будущие смены пароля не синхронизируются. Старый owner.pass больше не подходит. См. [проверку входа](OPERATIONS.md#если-вход-не-проходит). Локальный start.cmd открывает другую БД.
 
