@@ -2,22 +2,26 @@
 {% block content %}
 <style>{% include "dashboard.css.html" %}</style>
 <div class="desk">
-<div class="intro"><div><small>{{ today|date:"l"|capfirst }}{% if space.title != "Моё пространство" %}, {{ today|date:"j E" }}{% endif %}</small><h1>{% if space.title == "Моё пространство" %}{{ today|date:"j E" }}{% else %}{{ space.title }}{% endif %}</h1></div>
-{% for href,label in modules %}{% if href == "/delivery/" %}<a class="btn record" href="{% url 'delivery:new' %}">＋ Смена</a>{% endif %}{% endfor %}</div>
-{% if todo or unread or car_due %}<section class="today-list"><div class="row"><b>Сегодня</b><a href="/desk/">Все дела</a></div>
-{% for t in todo %}<a href="/desk/task/{{ t.pk }}/">{% if t.due < today %}Просрочено · {% endif %}{{ t.title }}</a>{% endfor %}
-{% for e in car_due %}<a href="/garage/{{ e.pk }}/">Авто · {{ e.get_kind_display }} · {{ e.note|truncatechars:52 }}</a>{% endfor %}
-{% if unread %}<a href="/desk/">Разобрать входящие · {{ unread }}</a>{% endif %}</section>{% endif %}
-{% if vault.warning %}<a class="vault caution" href="{% url 'data' %}#vault">
-<b>{{ vault.warning }}</b> {% if vault.date %}Снимок от {{ vault.date }}.{% endif %} Проверить →</a>{% endif %}
-{% for href,label in modules %}{% if href == "/delivery/" %}{% include "delivery/dashboard.html" %}{% endif %}{% endfor %}
-<div class="grid"><section><form method="post">{% csrf_token %}
-<h2><label for="id_note">Блокнот</label></h2>
-{% include "errors.html" %}{{ form.note.errors }}{{ form.note }}
-<div class="row"><small>{% if space.revision %}Обновлено {{ updated }}{% else %}До 5 000 символов{% endif %}</small><button>Сохранить</button></div>
-</form></section>
-<aside class="card side"><h2>Быстрый доступ</h2>
+<div class="intro"><div><small>{{ today|date:"l, j E"|capfirst }}</small><h1>{% if space.title == "Моё пространство" %}Сегодня{% else %}{{ space.title }}{% endif %}</h1></div>
+{% for href,label in modules %}{% if href == "/delivery/" %}<a class="record" href="{% url 'delivery:new' %}">＋ Смена</a>{% endif %}{% endfor %}</div>
+{% if vault.warning %}<a class="caution" href="{% url 'data' %}#vault"><b>{{ vault.warning }}</b> {% if vault.date %}Снимок от {{ vault.date }}.{% endif %} Проверить →</a>{% endif %}
+<div class="board">
+<div class="income">{% for href,label in modules %}{% if href == "/delivery/" %}{% include "delivery/dashboard.html" %}{% endif %}{% endfor %}</div>
+<div class="agenda">
+<div class="cap"><h2>План на день</h2><a href="/desk/task/">＋ Задача</a></div>
+<div class="tasks">
+{% for t in todo %}<a href="/desk/task/{{ t.pk }}/"><i {% if t.due < today %}class="late"{% endif %}></i><div>{% if t.due < today %}<small>Просрочено · {{ t.due|date:"j E" }}</small>{% endif %}{{ t.title }}</div></a>{% endfor %}
+{% for e in car_due %}<a href="/garage/{{ e.pk }}/"><i class="late"></i>Авто · {{ e.get_kind_display }} · {{ e.note|truncatechars:52 }}</a>{% endfor %}
+{% if not todo and not car_due %}<a href="/desk/"><i></i>На сегодня задач нет</a>{% endif %}
+<a class="incoming" href="/desk/"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Входящие{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
+</div>
+<details class="notes" {% if form.errors or conflict %}open{% endif %}>
+<summary><svg viewBox="0 0 24 24"><path d="M14 4H4v16h16V10M10 14l1-4 8-8 3 3-8 8z"/></svg>Блокнот</summary>
+<form method="post">{% csrf_token %}{% include "errors.html" %}{{ form.note.errors }}
+<label for="id_note">Личная заметка</label>{{ form.note }}
+<div class="row"><small>{% if space.revision %}Обновлено {{ updated }}{% else %}До 5 000 символов{% endif %}</small><button>Сохранить</button></div></form></details>
+<details class="other"><summary>Быстрый доступ</summary>
 {% for href,label in modules %}{% if href == "/delivery/" %}<a href="{% url 'delivery:payment' %}">Записать платёж</a><a href="{% url 'delivery:plans' %}">Сравнить сценарии</a>{% else %}<a href="{{ href }}">{{ label }}</a>{% endif %}{% endfor %}
 <a href="/system/">Состояние сервера</a><a href="{% url 'data' %}">Экспорт и копии</a>
-{% if vault.date and not vault.warning %}<small>Автокопия POCO · {{ vault.date }}</small>{% endif %}
-</aside></div></div>{% endblock %}
+{% if vault.date and not vault.warning %}<small>Автокопия POCO · {{ vault.date }}</small>{% endif %}</details>
+</div></div></div>{% endblock %}

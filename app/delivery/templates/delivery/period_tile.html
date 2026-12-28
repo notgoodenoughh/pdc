@@ -1,0 +1,16 @@
+{% load delivery_ui %}
+<a class="range range-{{ id }}" href="{% url 'delivery:home' %}?period=custom&amp;from={{ p.first|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">
+<small>После топлива и расходов</small>
+<strong>{{ p.s.sums.result|rub }}</strong>
+{% if p.s.done %}
+<div class="plot">
+<svg aria-label="Накопленный результат за период" role="img" viewBox="0 0 320 92" preserveAspectRatio="none">
+<defs><linearGradient id="tint{{ id }}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#b6f093" stop-opacity=".32"/><stop offset="1" stop-color="#b6f093" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 8H320 M0 46H320 M0 84H320" fill="none" stroke="#fff" opacity=".14" stroke-dasharray="3 4"/>
+<polygon points="0,{{ p.zero }} {{ p.line }} 320,{{ p.zero }}" fill="url(#tint{{ id }})"/>
+<polyline points="{{ p.line }}" fill="none" stroke="#baf99c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+</svg><i style="top:{% widthratio p.end 92 100 %}%"></i></div>
+<div class="axis"><span>{{ p.first|date:"j M"|lower }}</span><span>Сегодня</span></div>
+<div class="readings"><div>После удержаний<b>{{ p.net|rub }}</b></div><div>Расходы<b>{{ p.costs|rub }}</b></div><div>За час{% if p.s.timed != p.s.done %} · {{ p.s.timed }}/{{ p.s.done }}{% endif %}<b>{{ p.s.hourly|rub }}</b></div></div>
+{% endif %}
+<div class="footline"><span>{% if p.s.n %}Учтено смен {{ p.s.done }} из {{ p.s.n }}{% if p.s.estimates %} · оценок {{ p.s.estimates }}{% endif %}{% else %}За период пока нет смен{% endif %}</span><b>Отчёт ↗</b></div></a>

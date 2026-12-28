@@ -4,7 +4,7 @@
 <style>{% include "drive/style.html" %}</style>
 <div class="drive">
 <div class="row"><h1>Файлы</h1><form id="uploader" action="{% url 'files:upload' %}" method="post" enctype="multipart/form-data" data-max="{{ limit }}" data-chunk="{{ chunk }}" data-folder="{{ current.pk|default:'' }}">
-{% csrf_token %}<label class="btn upload">Загрузить<input id="picker" type="file" multiple></label></form></div>
+{% csrf_token %}<label class="btn upload">↑ Загрузить<input id="picker" type="file" multiple></label></form></div>
 <noscript>Для загрузки включите JavaScript.</noscript>
 <progress id="transfer" hidden></progress><p role="status" id="feedback" class="status"></p>
 <form class="search" method="get">{% if current %}<input type="hidden" name="folder" value="{{ current.pk }}">{% endif %}{% if stars %}<input type="hidden" name="view" value="stars">{% endif %}
@@ -13,12 +13,13 @@
 <section class="listing">
 {% if current %}<div class="row"><h2>{{ current.name }}</h2><a href="{% url 'files:rename' current.pk %}">Переименовать</a></div>{% endif %}
 {% if folders and not current and not stars %}<details {% if not q %}open{% endif %}><summary>Папки</summary>
-{% for f in folders %}<div class="folder"><a href="?folder={{ f.pk }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8l2 2h10v13H2zM2 10h20"/></svg>{{ f.name }}</a></div>{% endfor %}</details>{% endif %}
+<div class="shelf">{% for f in folders %}<div class="folder"><a href="?folder={{ f.pk }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M1 6a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z"/><path d="M1 9h22" stroke="white" opacity=".6"/></svg><strong>{{ f.name }}</strong><small>Файлов · {{ f.files }}</small></a></div>{% endfor %}</div></details>{% endif %}
+{% if page %}<h2 class="filelist">{% if q %}Найдено{% elif stars %}Избранное{% else %}Недавние{% endif %} · {{ page.paginator.count }}</h2>{% endif %}
 {% for doc in page %}
 <div class="item"><form method="post" action="{% url 'files:star' doc.pk %}?{{ request.GET.urlencode }}">{% csrf_token %}<input type="hidden" name="revision" value="{{ doc.revision }}">
 {% if doc.favorite %}<input type="hidden" name="remove" value="1">{% endif %}
 <button class="star" aria-label="Избранное · {{ doc.name }}" aria-pressed="{{ doc.favorite|yesno:'true,false' }}">{% if doc.favorite %}★{% else %}☆{% endif %}</button></form>
-<div class="info"><a class="filename" href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4"/></svg>{{ doc.name }}</a>
+<div class="info"><a class="filename" href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}"><span aria-hidden="true" class="ext" data-type="{{ doc.ext }}">{{ doc.ext }}</span>{{ doc.name }}</a>
 <small>{{ doc.blob.size|filesizeformat }} · {{ doc.created|date:"d.m.Y" }}{% if doc.folder and not current %} · {{ doc.folder }}{% endif %}{% if doc.awaiting %} · ждёт копии{% endif %}</small></div>
 <details name="options"><summary aria-label="Действия с файлом {{ doc.name }}">•••</summary><div class="tools"><a href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}">Скачать</a><button type="button" class="share" data-name="{{ doc.name }}">Поделиться</button><a href="{% url 'files:edit' doc.pk %}">Изменить</a></div></details>
 </div>

@@ -37,6 +37,19 @@ class Dashboard(TestCase):
         Workspace.objects.update(zone="UTC")
         self.assertContains(self.home(), "700 ₽")
 
+    def test_week_across_new_year_and_cumulative_loss(self):
+        from .templatetags.delivery_ui import dashboard
+        Shift.objects.create(day=date(2026, 12, 31), **self.values)
+        Shift.objects.create(day=self.day, **(self.values | {"amount": 0}))
+        Shift.objects.create(day=self.day, amount=999)
+        Shift.objects.create(day=self.day, archived=True, **self.values)
+        data = dashboard(self.day)
+        self.assertEqual(data["month"]["s"]["sums"]["result"], -100)
+        self.assertEqual(data["week"]["s"]["sums"]["result"], 600)
+        self.assertGreater(data["month"]["end"], data["month"]["zero"])
+        self.assertLess(data["week"]["end"], data["week"]["zero"])
+        self.assertEqual(data["week"]["s"]["done"], 2)
+
     def test_one_cohort(self):
         Shift.objects.create(day=self.day, **self.values)
         Shift.objects.create(day=self.day, **(self.values | {"amount": 0, "minutes": 180}))

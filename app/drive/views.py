@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
-from django.db.models import Sum, F
+from django.db.models import Count, Sum, F
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -37,7 +37,7 @@ def clean_name(name, limit=220):
 
 
 def home(request):
-    folders = Folder.objects.order_by("name")
+    folders = Folder.objects.annotate(files=Count("document")).order_by("name")
     selected = request.GET.get("folder", "")
     query = request.GET.get("q", "").strip()[:220]
     mode = request.GET.get("view", "")
@@ -51,6 +51,9 @@ def home(request):
     if query:
         items = [item for item in items if query.casefold() in item.name.casefold()]
     page = Paginator(items, 30).get_page(request.GET.get("page"))
+    for item in page:
+        ext = item.name.rpartition(".")[2].upper() if "." in item.name else ""
+        item.ext = ext if re.fullmatch(r"[A-Z0-9]{1,5}", ext) else "Файл"
     state = getattr(settings, "VAULT_STATE", None)
     if state:
         success = state / "success.json"

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django import template
 from django.utils.html import format_html
 
@@ -8,22 +9,40 @@ from ..progress import active_cards
 register = template.Library()
 
 
+def period_summary(history, first, today):
+    rows = [row for row in history if row.item.day >= first]
+    complete = [row for row in rows if row.result is not None]
+    totals = summarize(rows, [])
+    # Итог на конец каждого дня. Черновики не входят ни в график, ни в сумму.
+    daily = [0] * ((today - first).days + 1)
+    for row in complete:
+        daily[(row.item.day - first).days] += row.result
+    values = [0]
+    for amount in daily:
+        values.append(values[-1] + amount)
+    low, high = min(values), max(values)
+
+    def y(value):
+        return 84 - round((value - low) * 76 / (high - low)) if high != low else 46
+
+    line = " ".join(f"{round(i * 320 / len(daily))},{y(value)}" for i, value in enumerate(values))
+    return dict(first=first, s=totals, line=line, end=y(values[-1]), zero=y(0),
+                net=total(*(row.net for row in complete)), costs=total(*(row.costs for row in complete)))
+
+
 @register.inclusion_tag("delivery/summary.html")
 def dashboard(today):
-    first = today.replace(day=1)
+    month = today.replace(day=1)
+    week = today - timedelta(days=today.weekday())
     history = Shift.objects.filter(archived=False, day__lte=today)
-    rows = [calculate(item) for item in history.filter(day__gte=first)]
-    complete = [row for row in rows if row.result is not None]
+    rows = [calculate(item) for item in history.filter(day__gte=min(week, month))]
     last = rows[0] if rows else None
     if not last:
         previous = history.first()
         if previous:
             last = calculate(previous)
-    return {
-        "cards": active_cards(today), "today": today, "first": first, "last": last, "s": summarize(rows, []),
-        "net": total(*(row.net for row in complete)),
-        "costs": total(*(row.costs for row in complete)),
-    }
+    return dict(cards=active_cards(today), today=today, last=last,
+                month=period_summary(rows, month, today), week=period_summary(rows, week, today))
 
 
 @register.filter

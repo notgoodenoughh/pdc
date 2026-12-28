@@ -1,27 +1,22 @@
 {% load delivery_ui %}
-<div class="overview">
-<div class="balance">
-
-<div class="totals">
-<div class="row"><b>Яндекс Доставка</b><a href="{% url 'delivery:goals' %}">Цели</a></div>
-<h2>После топлива и расходов · {{ today|date:"F"|lower }}</h2>
-<strong>{{ s.sums.result|rub }}</strong>
-{% if s.n %}<div>Учтено смен {{ s.done }} из {{ s.n }}{% if s.estimates %} · оценок {{ s.estimates }}{% endif %}</div>
-{% else %}<div>В этом месяце пока нет смен</div>{% endif %}
+<section class="earn">
+<div class="earntop"><a class="dlink" href="{% url 'delivery:home' %}">Доставка <span aria-hidden="true">›</span></a>
+<div class="picker" role="group" aria-label="Период отчёта">
+<label><input name="earn-range" type="radio" value="week"><span>Неделя</span></label>
+<label><input name="earn-range" type="radio" value="month" checked><span>Месяц</span></label>
 </div></div>
-{% if s.done %}<div class="facts">
-<div>После удержаний<b>{{ net|rub }}</b></div>
-<div>Расходы смен<b>{{ costs|rub }}</b></div>
-<div>За час{% if s.timed != s.done %} · {{ s.timed }}/{{ s.done }}{% endif %}<b>{{ s.hourly|rub }}</b></div>
-</div>{% endif %}
-<a class="report-link" href="{% url 'delivery:home' %}?period=custom&amp;from={{ first|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">Отчёт за {% if first != today %}1–{% endif %}{{ today|date:"j E" }} <span>→</span></a>
-</div>
-{% for c in cards %}<a class="report-link" href="{% url 'delivery:goals' %}">
-<span>{{ c.goal.get_kind_display }}{% if c.missing %} · неполные данные{% endif %}</span><b>{% if not c.left %}Порог достигнут{% elif not c.n %}Выбрать дни{% elif c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %} →</b></a>{% endfor %}
-{% if last %}<a class="latest" href="{% if last.result == None %}{% url 'delivery:edit' last.item.pk %}{% else %}{% url 'delivery:detail' last.item.pk %}{% endif %}">
-<div><small>Последняя смена</small>
-<b>{{ last.item.day|date:"j E Y" }}</b>
-<small>{{ last.minutes|clock }} · {{ last.km|num }} км{% if last.orders != None %} · заказов {{ last.orders }}{% endif %}</small></div>
-<div>{% if last.result == None %}<b>Черновик</b><small>Дополнить →</small>{% else %}
-<b {% if last.result < 0 %}class="negative"{% endif %}>{% if last.estimated %}≈ {% endif %}{{ last.result|rub }}</b>
-<small>За смену</small>{% endif %}</div></a>{% endif %}
+{% include 'delivery/period_tile.html' with p=month id='m' %}
+{% include 'delivery/period_tile.html' with p=week id='w' %}
+</section>
+<div class="pair">
+<a class="tile" href="{% if last %}{% if last.result == None %}{% url 'delivery:edit' last.item.pk %}{% else %}{% url 'delivery:detail' last.item.pk %}{% endif %}{% else %}{% url 'delivery:new' %}{% endif %}">
+<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Последняя смена</div>
+{% if last %}<b>{% if last.result == None %}Черновик{% else %}{% if last.estimated %}≈ {% endif %}{{ last.result|rub }}{% endif %}</b>
+<small>{{ last.item.day|date:"d.m" }} · {{ last.minutes|clock }}</small>
+{% else %}<b>Добавить</b><small>Первую смену</small>{% endif %}</a>
+<a class="tile" href="{% url 'delivery:goals' %}">
+<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Цели</div>
+{% with c=cards.0 %}{% if c %}<b>{% if not c.left %}Выполнено{% elif not c.n %}Выбрать дни{% elif c.offer %}{{ c.per }} вруч.{% else %}{{ c.per|rub }}{% endif %}</b>
+<small>{% if c.missing %}Неполные данные{% elif c.n and c.left %}за выход · до {{ c.goal.last|date:"d.m" }}{% else %}{{ c.goal.get_kind_display }}{% endif %}</small>
+{% else %}<b>Задать цель</b><small>Доход или вручения</small>{% endif %}{% endwith %}</a></div>
+{% if cards|length > 1 %}<details class="other"><summary>Остальные цели</summary>{% for c in cards|slice:"1:" %}<a href="{% url 'delivery:goals' %}">{{ c.goal.get_kind_display }} · {% if not c.left %}Порог достигнут{% elif not c.n %}Выбрать дни{% elif c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %}{% if c.missing %} · неполные данные{% endif %}</a>{% endfor %}</details>{% endif %}
