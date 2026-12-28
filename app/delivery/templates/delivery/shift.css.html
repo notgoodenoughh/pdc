@@ -1,0 +1,30 @@
+.shiftpad [hidden],.times [hidden]{display:none!important}
+.shiftpad .submitShift{display:block}
+#weekList a{display:grid;grid-template-columns:0.75fr 1.1fr 0.8fr 1fr 1.6fr;gap:6px;align-items:center;font-size:14px;min-height:44px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#weekList:not(:empty){margin-bottom:10px}
+@media(max-width:550px){#weekList a{grid-template-columns:1fr 1fr 1fr;gap:2px;font-size:13px;padding:4px 0}#weekList a span:last-child{grid-column:span 2}}
+.shiftpad #distance{margin-top:0;border:0}
+.shiftpad #calcHint{display:block}
+.shiftpad input,.times input{margin:4px 0 8px;min-width:0;padding:9px 10px;min-height:44px}
+.shiftpad .dates,.duo,.periodRow,.figures{display:grid;align-items:start;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.shiftpad .dates{grid-template-columns:44px minmax(0,1fr) 44px}
+.shiftpad .dates input{margin:0;text-align:center}
+.dates button,.daytools button,.times button{padding:0 6px;min-height:44px;min-width:44px;font-size:14px}
+.dates button,.times .removeTime{font-size:23px}
+.shiftpad #id_amount{font-size:23px;font-weight:650}
+.daytools,.timeHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.times .periodRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:end;gap:6px}
+.times .removeTime{margin-bottom:8px}
+.times .elapsed,.shiftpad #calcHint{color:var(--green);font-size:14px}
+.shiftpad summary{padding:9px 0;font-size:14px}
+.shiftpad .figures{background:color-mix(in srgb,var(--green) 8%,transparent);padding:10px 14px;border-radius:12px}
+.figures b{display:block;font-size:19px;overflow-wrap:anywhere}
+.shiftpad .submitShift{width:100%;margin-top:8px;padding:11px 6px;min-height:44px}
+#nextShift{font-size:14px}
+.shiftpad #week:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:10px}
+.shiftpad #week button{padding:4px 0;white-space:pre-line;font-size:14px;min-height:48px}
+#sameDay{padding:8px;border-left:3px solid #d68c23;margin-bottom:8px}
+.shiftpad .field{min-width:0}
+.shiftpad .moreShift{margin:6px 0 12px}
+.times label,.shiftpad label{min-width:0}
+@media(max-width:600px){.delivery section:has(.shiftpad){padding:14px}.shiftpad .grid{grid-template-columns:1fr}.shiftpad input[type=time],.times input[type=time]{appearance:none}}

@@ -1,4 +1,7 @@
+import re
+from datetime import time
 from decimal import Decimal
+from .periods import interval_minutes
 from django import forms
 from .models import Shift, Defaults, Payment, Scenario
 from .records import RecordForm
@@ -33,7 +36,7 @@ class TermsForm(RecordForm):
             "service": "Вычитается только при вводе до комиссий.",
             "park": "Если все комиссии одной суммой, укажите её один раз и 0 во втором поле.",
             "litres": "Приоритет над расчётом по пробегу. Не объём заправки.",
-            "minutes": "Или укажите начало и конец ниже."}
+            "minutes": "Для сравнения доходности за час."}
         for key, tip in tips.items():
             if key in self.fields:
                 self.fields[key].help_text = tip
@@ -53,9 +56,10 @@ class TermsForm(RecordForm):
 
 
 class ShiftForm(TermsForm):
-    sections = [("", "day amount orders km minutes zeros"),
-                ("Время вместо минут и комментарий", "start end comment estimated"),
-                ("Бонусы и расходы", "bonus pending extra withdrawal"),
+    extra_fields = ("extra_times",)
+    zero_costs = forms.BooleanField(required=False, label="Пустые расходы и вывод без ставки считать нулевыми")
+    sections = [("Бонусы и расходы", "bonus pending extra withdrawal zero_costs"),
+                ("Комментарий и оценка", "comment estimated"),
                 (CAR, "litres burn price wear"),
                 (FEES, "basis service park tax tax_rate withdrawal_rate")]
 
@@ -63,10 +67,50 @@ class ShiftForm(TermsForm):
         model = Shift
         fields = (PARAMS + " " + MONEY + " day start end minutes orders km litres comment estimated").split()
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["amount"].label = "Итог Яндекс Про, ₽"
+        self.fields["km"].label = "Пробег, км"
+        self.fields["zero_costs"].initial = not self.instance.pk
+        self.fields["minutes"].widget = forms.HiddenInput()
+        self.pairs = [(self["start"], self["end"])]
+        if self.is_bound:
+            keys = sorted({int(m[1]) for k in self.data
+                           if (m := re.fullmatch(r"(?:start|end)_([1-9][0-9]{0,3})", k))})
+            rows = [(i, "", "") for i in keys]
+        else:
+            rows = [(i, *pair) for i, pair in enumerate(self.instance.extra_times, 1)]
+        for index, start, end in rows:
+            names = [f"start_{index}", f"end_{index}"]
+            for name, value in zip(names, (start, end)):
+                self.fields[name] = forms.TimeField(required=False, initial=value,
+                    widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}))
+            self.pairs.append(tuple(self[name] for name in names))
+
     def clean(self):
         data = super().clean()
-        if data.get("minutes") is not None and (data.get("start") or data.get("end")):
-            self.add_error("minutes", "Оставьте длительность или время начала и окончания.")
+        if data.get("zero_costs"):
+            if data.get("extra") is None:
+                data["extra"] = Decimal(0)
+            if data.get("withdrawal") is None and data.get("withdrawal_rate") is None:
+                data["withdrawal"] = Decimal(0)
+        pairs = []
+        for left, right in self.pairs:
+            start, end = data.get(left.name), data.get(right.name)
+            if start is None and end is None:
+                continue
+            if start is None or end is None:
+                raise forms.ValidationError("Укажите оба времени или оставьте промежуток пустым.")
+            pairs.append([start.strftime("%H:%M"), end.strftime("%H:%M")])
+        if pairs:
+            try:
+                interval_minutes(pairs)
+            except ValueError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+            if data.get("minutes") is not None and data["minutes"] != self.instance.minutes:
+                raise forms.ValidationError("Укажите только время начала и окончания.")
+            data.update(start=time.fromisoformat(pairs[0][0]), end=time.fromisoformat(pairs[0][1]), minutes=None)
+        self.instance.extra_times = pairs[1:]
         return data
 
 

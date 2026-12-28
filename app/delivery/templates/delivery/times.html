@@ -1,0 +1,11 @@
+<div class="times">
+<div class="timeHead"><strong>Рабочее время</strong><output class="elapsed"></output></div>
+<div class="intervals">
+{% for left,right in form.pairs %}
+<div class="periodRow"><label>С {{ left }}{{ left.errors }}</label><label>До {{ right }}{{ right.errors }}</label><button type="button" class="plain removeTime" aria-label="Убрать промежуток">×</button></div>
+{% empty %}
+<div class="periodRow"><label>С <input type="time" name="start"></label><label>До <input type="time" name="end"></label><button type="button" class="plain removeTime" aria-label="Убрать промежуток">×</button></div>
+{% endfor %}
+</div>
+<div class="daytools"><button type="button" class="plain addTime">＋ Промежуток</button><button type="button" class="plain copyTime" hidden></button></div>
+</div>

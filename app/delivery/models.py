@@ -42,6 +42,18 @@ class Terms(Parameters):
 
 
 class Shift(Trip, Terms):
+    extra_times = models.JSONField(default=list, editable=False)
+
+    @property
+    def intervals(self):
+        if not (self.start and self.end):
+            return []
+        return [[self.start.strftime("%H:%M"), self.end.strftime("%H:%M")], *self.extra_times]
+
+    @property
+    def interval_text(self):
+        return " · ".join(f"{a}–{b}" for a, b in self.intervals)
+
     estimated = models.BooleanField("Есть оценочные данные", default=False)
 
     class Meta:

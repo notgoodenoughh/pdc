@@ -24,6 +24,24 @@ def bounds(query):
     raise ValueError
 
 
+def interval_minutes(pairs):
+    """Пары идут по времени, начиная с первого заказа. Одна смена занимает до суток."""
+    def value(clock):
+        hour, minute = map(int, clock.split(":"))
+        return hour * 60 + minute
+
+    first = value(pairs[0][0])
+    previous = total = 0
+    for start, end in pairs:
+        begin = (value(start) - first) % 1440
+        length = (value(end) - value(start)) % 1440
+        if begin < previous or begin + length > 1440:
+            raise ValueError("Проверьте порядок и пересечения. От начала до конца смены должно пройти не более суток.")
+        previous = begin + length
+        total += length
+    return total
+
+
 def duration(start, end, minutes):
     if minutes is not None:
         return minutes

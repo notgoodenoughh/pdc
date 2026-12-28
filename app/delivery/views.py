@@ -1,7 +1,7 @@
 import csv
 from zoneinfo import ZoneInfo
 from core.models import Workspace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal as D
 from django.contrib import messages
 from django.db import transaction
@@ -58,6 +58,34 @@ def detail(request, pk):
     return render(request, "delivery/detail.html", {"r": calculate(get_object_or_404(Shift, pk=pk))})
 
 
+@require_POST
+def preview(request):
+    from .templatetags.delivery_ui import num
+    form = ShiftForm(request.POST)
+    valid = form.is_valid()
+    result = {"valid": valid}
+    day = form.cleaned_data.get("day")
+    if day:
+        active = Shift.objects.filter(archived=False).exclude(token=form.cleaned_data.get("token"))
+        result["count"] = active.filter(day=day).count()
+        previous = active.filter(day__lt=day, start__isnull=False, end__isnull=False).first()
+        if previous:
+            result.update(previous=previous.intervals, previous_day=previous.day.strftime("%d.%m"))
+        first = day - timedelta(days=day.weekday())
+        last = first + timedelta(days=min(6, (date.max-first).days))
+        days = {}
+        for item in active.filter(day__range=(first, last)):
+            days.setdefault(item.day.isoformat(), []).append({
+                "amount": num(item.amount), "km": num(item.km), "orders": item.orders,
+                "time": item.interval_text or (f"{item.minutes} мин" if item.minutes is not None else "—"),
+                "edit": url("edit", item.pk)})
+        result["days"] = days
+    if valid:
+        row = calculate(form.instance)
+        result.update(balance=num(row.result), hourly=num(row.hourly), estimated=row.estimated)
+    return JsonResponse(result)
+
+
 def shift(request, pk=None):
     item = get_object_or_404(Shift, pk=pk) if pk else None
     initial = {}
@@ -65,15 +93,23 @@ def shift(request, pk=None):
     if not pk:
         params = parameters()
         initial = {key: getattr(params, key) for key in PARAMS.split()}
-        initial["day"] = today()
+        try:
+            initial["day"] = date.fromisoformat(request.GET.get("on", ""))
+        except ValueError:
+            initial["day"] = today()
         if params.revision and request.method == "GET":
             zone = Workspace.objects.filter(pk=1).values_list("zone", flat=True).first()
             saved_on = params.updated.astimezone(ZoneInfo(zone or "Europe/Moscow")).date()
     form = ShiftForm(request.POST if request.method == "POST" else None, instance=item, initial=initial)
+    def destination(saved):
+        if not pk and request.POST.get("next_day") == "1" and saved.day < date.max:
+            suffix = "&week=1" if request.POST.get("week") == "1" else ""
+            return url("new") + "?on=" + (saved.day + timedelta(days=1)).isoformat() + suffix
+        return url("detail", saved.pk)
+
     return editor(request, form, "Изменить смену" if pk else "Записать смену",
-                  lambda s: url("detail", s.pk), url("detail", pk) if pk else url("home"), quick=True,
-                  saved_on=saved_on,
-                  intro="Дневной итог укажите один раз. Для черновика достаточно даты.")
+                  destination, url("detail", pk) if pk else url("home"), quick=True,
+                  saved_on=saved_on, current_day=today())
 
 
 def defaults(request):
@@ -199,7 +235,7 @@ def export(request, kind):
         writer = csv.writer(response, delimiter=";", quoting=csv.QUOTE_ALL)
         writer.writerow(["Дата", "Валовой, ₽", "После удержаний, ₽", "Топливо, ₽", "Вывод, ₽",
                          "Прочие, ₽", "Остаток, ₽", "Прибыль, ₽", "Минуты", "Км", "Заказы",
-                         "Бонус, ₽", "Оценка", "Комментарий"])
+                         "Бонус, ₽", "Оценка", "Комментарий", "Промежутки"])
         for r in rows:
             if r.item.archived:
                 continue
@@ -207,7 +243,7 @@ def export(request, kind):
             if note.lstrip().startswith(("=", "+", "-", "@")):
                 note = "'" + note
             values = [r.item.day, r.gross, r.net, r.fuel, r.fee, r.item.extra, r.result, r.profit,
-                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note]
+                      r.minutes, r.km, r.orders, r.bonus, "да" if r.estimated else "нет", note, r.item.interval_text]
             writer.writerow(str(x).replace(".", ",") if isinstance(x, D) else x for x in values)
     else:
         raise Http404

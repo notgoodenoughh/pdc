@@ -1,0 +1,35 @@
+{% load delivery_ui %}
+<style>{% include "delivery/shift.css.html" %}</style>
+<form method="post" class="shiftpad" data-preview="{% url 'delivery:preview' %}" data-today="{{ current_day|date:'Y-m-d' }}" {% if not form.instance.pk %}data-capture="shift"{% endif %}>
+{% csrf_token %}
+{% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}
+{{ form.non_field_errors }}
+{% if conflict and form.instance.pk %}<a href="{{ request.path }}" target="_blank" rel="noopener">Сравнить с сохранённой версией</a>{% endif %}
+{{ form.day.errors }}
+<div class="dates"><button type="button" class="secondary" data-step="-1" aria-label="Предыдущий день">‹</button><label aria-label="Дата смены">{{ form.day }}</label><button type="button" class="secondary" data-step="1" aria-label="Следующий день">›</button></div>
+<div class="daytools"><button type="button" class="plain" data-relative="-1">Вчера</button><button type="button" class="plain" data-relative="0">Сегодня</button>
+{% if not form.instance.pk %}<button type="button" class="plain" id="weekToggle" aria-expanded="false">За неделю</button>{% endif %}</div>
+<input type="hidden" name="week" value="{% if request.GET.week == '1' or request.POST.week == '1' %}1{% else %}0{% endif %}">
+<div id="week" hidden></div>
+<div id="weekList" hidden></div>
+<p id="sameDay" role="status" hidden></p>
+{% include "delivery/field.html" with field=form.amount %}
+<div class="duo">{% include "delivery/field.html" with field=form.orders %}{% include "delivery/field.html" with field=form.km %}</div>
+<details id="distance"><summary>Сложить километры заказов</summary>
+<label>Расстояния через + или пробел<input type="text" id="parts" placeholder="4,2 + 7,8 + 3"></label>
+<button type="button" class="secondary" id="sumKm">Подставить пробег</button>
+<small id="sumHint" role="status">Сумму отметим как оценку.</small></details>
+<small id="estimatedKm" hidden>По заказам · оценка пробега</small>
+{% if form.minutes.value != None and form.minutes.value != "" %}<p id="legacy">Ранее записано {{ form.instance.minutes|clock }}. Новые промежутки заменят это время.</p>{% endif %}
+{% include "delivery/times.html" %}
+<div class="figures" aria-live="polite"><div><small>После расходов</small><b class="money" id="balance">—</b></div><div><small>За час</small><b class="money" id="hourly">—</b></div></div>
+<small id="calcHint"></small>
+<button type="submit" class="submitShift">Сохранить смену</button>
+{% if not form.instance.pk %}<button type="submit" class="secondary submitShift" id="nextShift" name="next_day" value="1">Сохранить и перейти к следующему дню</button>{% endif %}
+<details class="moreShift" {% if form.errors %}open{% endif %}><summary>Дополнительно</summary>
+{% if saved_on %}<small>Параметры от {{ saved_on|date:"d.m.Y" }}</small>{% endif %}
+{% for name, fields, expanded in groups %}<details {% if expanded %}open{% endif %}><summary>{{ name }}</summary>
+<div class="grid">{% for field in fields %}{% include "delivery/field.html" %}{% endfor %}</div></details>{% endfor %}
+</details>
+<a href="{{ cancel }}">Отмена</a>
+</form>

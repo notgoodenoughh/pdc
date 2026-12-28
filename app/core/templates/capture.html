@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Быстрая запись · PDC</title><style>{% include "style.html" %}{% include "mobile.css.html" %}
 [hidden]{display:none!important}.capture{padding-top:18px}.capture .btn{width:100%}.capture h1{font-size:26px}
-</style><script src="/pdc.js" defer></script></head>
+{% include "delivery/shift.css.html" %}</style><script src="/pdc.js" defer></script></head>
 <body><main class="wrap narrow capture"><div class="row"><h1>Быстрая запись</h1><a href="/">В PDC →</a></div>
 <output id="sync"></output><section>
 <label for="mode">Что записать</label>
@@ -12,11 +12,11 @@
 <div data-for="shift"><input type="hidden" name="basis" value="net">
 <label>Чистый итог Яндекс Про, ₽<input name="amount" inputmode="decimal" required></label>
 <label>Пробег, км<input name="km" inputmode="decimal"></label>
-<label>Минуты<input type="number" min="0" name="minutes"></label>
+{% include "delivery/times.html" %}
 <label>Заказы<input type="number" min="0" name="orders"></label>
-<label>Расход, л/100 км<input name="burn" inputmode="decimal"></label>
+<details><summary>Топливо и расходы</summary><label>Расход, л/100 км<input name="burn" inputmode="decimal"></label>
 <label>Цена, ₽/л<input name="price" inputmode="decimal"></label>
-<label><input name="zeros" type="checkbox"> Пустые бонус, вывод и прочие расходы — ноль</label>
+<label><input name="zero_costs" type="checkbox" checked> Пустые расходы и вывод — ноль</label></details>
 <p>Без данных о затратах смена сохранится как черновик. Ставки не подставляются.</p></div>
 <div data-for="car-entry"><input name="kind" value="fuel" type="hidden">
 <label>Оплачено, ₽<input name="paid" inputmode="decimal"></label>
@@ -26,5 +26,5 @@
 <label><input type="checkbox" name="full"> До полного бака</label></div>
 <div data-for="memo"><label>Заметка<textarea name="text" required maxlength="16000"></textarea></label></div>
 <div data-for="task"><label>Задача<input name="title" maxlength="200" required></label><label>Срок<input name="due" type="date"></label></div>
-<button disabled>Сохранить</button></form></section>
+<button type="submit" disabled>Сохранить</button></form></section>
 <p id="info" role="status"></p><p><small>Без сети запись ждёт на этом устройстве. После подключения откройте PDC в этом же браузере и войдите. До отправки не очищайте данные сайта.</small></p></main></body></html>

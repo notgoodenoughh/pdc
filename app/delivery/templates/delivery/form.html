@@ -2,17 +2,17 @@
 {% block body %}
 <section class="narrow"><h2>{{ heading }}</h2>
 {% if intro %}<p class="muted">{{ intro }}</p>{% endif %}
-{% if quick %}<p class="muted">{{ form.instance.get_basis_display }} · расход {{ form.burn.value|default_if_none:"—" }} л/100 км · {{ form.price.value|default_if_none:"—" }} ₽/л{% if saved_on %}<br>Параметры от {{ saved_on|date:"d.m.Y" }}{% endif %}</p>{% endif %}
-<form method="post" class="stack"{% if quick and not form.instance.pk %} data-capture="shift"{% endif %}>{% csrf_token %}
+{% if quick %}{% include "delivery/shift.html" %}{% else %}
+<form method="post" class="stack">{% csrf_token %}
 {% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}
 {{ form.non_field_errors }}
 {% if conflict and form.instance.pk %}<p><a href="{{ request.path }}" target="_blank" rel="noopener">Открыть сохранённую версию в новой вкладке</a></p>{% elif conflict %}<p>Проверьте список записей и архив перед повторным вводом.</p>{% endif %}
 {% for name, fields, expanded in groups %}
 {% if name %}<details {% if expanded or name == "Доход за смену" %}open{% endif %}><summary>{{ name }}</summary>{% endif %}
-<div class="grid{% if quick and forloop.first %} quick{% endif %}">{% for field in fields %}{% include "delivery/field.html" %}{% endfor %}</div>
+<div class="grid">{% for field in fields %}{% include "delivery/field.html" %}{% endfor %}</div>
 {% if name %}</details>{% endif %}
-{% if forloop.first and quick %}<button>Сохранить смену</button>{% endif %}
+
 {% endfor %}
 <div class="actions"><button>Сохранить</button><a href="{{ cancel }}">Отмена</a></div>
-</form></section>
+</form>{% endif %}</section>
 {% endblock %}

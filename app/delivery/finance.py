@@ -4,7 +4,7 @@ from decimal import localcontext
 from functools import wraps
 from decimal import Decimal as D, ROUND_CEILING, ROUND_HALF_UP
 from types import SimpleNamespace
-from .periods import duration
+from .periods import duration, interval_minutes
 
 ZERO = D(0)
 
@@ -77,6 +77,8 @@ def calculate(item, forecast=False):
         amount = total(base, bonus)
     gross, commission, tax, net, fee, credited = earnings(item, amount, rate)
     minutes = item.minutes if forecast else duration(item.start, item.end, item.minutes)
+    if not forecast and getattr(item, "extra_times", None):
+        minutes = interval_minutes(item.intervals)
     litres = None if forecast else item.litres
     measured = litres is not None
     if not measured:

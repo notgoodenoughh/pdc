@@ -184,7 +184,7 @@ function validate(form){
   return true
 }
 if(capture){
-  const mode=$('#mode'),button=capture.querySelector('button')
+  const mode=$('#mode'),button=capture.querySelector('button[type=submit]')||capture.querySelector('button')
   function fields(){
     for(const group of capture.querySelectorAll('[data-for]')){
       group.hidden=!group.dataset.for.split(' ').includes(mode.value)
@@ -235,6 +235,10 @@ for(const form of document.querySelectorAll('form[data-capture]')){
     form.dataset.sending='1'
     try{
       await session()
+      if(event.submitter?.name==='next_day'){
+        const next=document.createElement('input')
+        next.type='hidden';next.name='next_day';next.value='1';form.append(next)
+      }
       HTMLFormElement.prototype.submit.call(form)
     }catch{
       delete form.dataset.sending
@@ -256,3 +260,185 @@ window.addEventListener('pageshow',flush)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()})
 setInterval(()=>{if(!document.hidden)flush()},30000)
 flush()
+
+function setupShift(times){
+  const form=times.closest('form'),day=form.elements.day
+  const list=times.querySelector('.intervals'),copy=times.querySelector('.copyTime')
+  const rows=()=>Array.from(list.children)
+  const inputs=row=>Array.from(row.querySelectorAll('input'))
+  const template=list.firstElementChild.cloneNode(true)
+  template.querySelectorAll('.errorlist').forEach(e=>e.remove())
+  const main=form.classList.contains('shiftpad')
+  let previous=[],timer,seq=0,showWeek=main&&form.elements.week.value==='1'
+  function numberRows(){
+    rows().forEach((row,i)=>inputs(row).forEach((input,j)=>{
+      input.name=(j?'end':'start')+(i?'_'+i:'')
+      input.id='id_'+input.name
+      input.setCustomValidity('')
+    }))
+  }
+  function add(pair=['','']){
+    const row=template.cloneNode(true)
+    inputs(row).forEach((input,i)=>{input.value=pair[i];input.disabled=false})
+    list.append(row)
+    numberRows()
+    return row
+  }
+  function clear(){
+    list.replaceChildren()
+    add()
+  }
+  function elapsed(){
+    let first=null,total=0,until=0,overnight=false
+    const output=times.querySelector('.elapsed')
+    const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5))
+    for(const row of rows())for(const input of inputs(row))input.setCustomValidity('')
+    for(const row of rows()){
+      const [a,b]=inputs(row)
+      if(!a.value&&!b.value)continue
+      if(!a.value||!b.value){
+        output.textContent='Укажите оба времени'
+        ;(a.value?b:a).setCustomValidity(output.textContent)
+        return
+      }
+      const start=mins(a.value),end=mins(b.value)
+      first??=start
+      const begin=(start-first+1440)%1440,length=(end-start+1440)%1440
+      if(begin<until||begin+length>1440){
+        output.textContent='Проверьте порядок и пересечения'
+        a.setCustomValidity(output.textContent)
+        return
+      }
+      until=begin+length
+      total+=length
+      overnight=first+until>=1440
+    }
+    output.textContent=first===null?'':Math.floor(total/60)+' ч '+String(total%60).padStart(2,'0')+' мин'+(overnight?' · +1 день':'')
+    copy.hidden=first!==null||!previous.length||!!form.elements.minutes?.value
+  }
+  times.querySelector('.addTime').onclick=()=>{const row=add();inputs(row)[0].focus();changed()}
+  list.onclick=e=>{
+    if(!e.target.matches('.removeTime'))return
+    if(rows().length===1)clear()
+    else e.target.closest('.periodRow').remove()
+    numberRows();changed()
+  }
+  copy.onclick=()=>{list.replaceChildren();previous.forEach(pair=>add(pair));changed()}
+  form.addEventListener('reset',()=>{clear();setTimeout(()=>{if(!main&&$('#mode').value!=='shift')inputs(list.firstElementChild).forEach(i=>i.disabled=true);changed()},0)})
+  form.addEventListener('input',changed)
+  form.addEventListener('change',changed)
+  function move(value,delta){
+    const d=new Date(value+'T12:00:00Z')
+    d.setUTCDate(d.getUTCDate()+delta)
+    if(!isNaN(d)&&d.getUTCFullYear()>0&&d.getUTCFullYear()<10000)return d.toISOString().slice(0,10)
+  }
+  function choose(value){
+    if(value){day.value=value;changed()}
+  }
+  function week(days){
+    const block=$('#week')
+    block.hidden=!showWeek
+    block.replaceChildren()
+    const history=$('#weekList')
+    history.replaceChildren()
+    history.hidden=!showWeek
+    if(!showWeek||!day.value)return
+    const start=(new Date(day.value+'T12:00:00Z').getUTCDay()+6)%7
+    ;['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach((name,i)=>{
+      const date=move(day.value,i-start)
+      if(!date)return
+      const b=document.createElement('button')
+      const entries=days[date]||[]
+      b.type='button';b.textContent=name+'\n'+date.slice(-2)+(entries.length?' •':'')
+      if(day.value!==date)b.className='secondary'
+      b.setAttribute('aria-label',date+(entries.length?', есть запись':''))
+      b.onclick=()=>choose(date)
+      block.append(b)
+      for(const row of entries){
+        const link=document.createElement('a')
+        link.href=row.edit
+        link.title='Изменить смену'
+        for(const [i,value] of [name+' '+date.slice(-2),row.amount+' ₽',(row.orders??'—')+' зак.',row.km+' км',row.time].entries()){
+          const span=document.createElement('span')
+          span.textContent=value
+          if(i===1)span.className='money'
+          link.append(span)
+        }
+        history.append(link)
+      }
+    })
+  }
+  function changed(){
+    elapsed()
+    if(!main)return
+    clearTimeout(timer)
+    const id=++seq
+    const warning=$('#sameDay'),hint=$('#calcHint')
+    warning.hidden=true
+    copy.hidden=true
+    $('#balance').textContent=$('#hourly').textContent='—'
+    hint.textContent=''
+    if(!day.value){week({});return}
+    if(showWeek&&$('#week').dataset.day!==day.value){
+      $('#week').dataset.day=day.value
+      week({})
+    }
+    timer=setTimeout(async()=>{
+      try{
+        const data=new FormData(form)
+        data.delete('comment')
+        if(list.querySelector('input').value)data.delete('minutes')
+        const r=await fetch(form.dataset.preview,{method:'POST',body:data})
+        if(!r.ok||r.redirected)throw Error()
+        const p=await r.json()
+        if(id!==seq)return
+        week(p.days||{})
+        warning.hidden=!p.count
+        warning.textContent='За этот день уже есть запись. Не повторяйте дневной итог.'
+        previous=p.previous||[]
+        copy.textContent='Как '+(p.previous_day||'')
+        elapsed()
+        if(!p.valid){hint.textContent='Проверьте введённые данные';return}
+        const rub=n=>n==='—'?n:n+' ₽'
+        $('#balance').textContent=rub(p.balance)
+        $('#hourly').textContent=rub(p.hourly)
+        if(p.balance==='—')hint.textContent='Для остатка нужны итог и данные о расходах'
+        else if(p.estimated)hint.textContent='Расчётная сумма'
+      }catch{if(id===seq)hint.textContent='Предпросмотр недоступен'}
+    },260)
+  }
+  if(main){
+    form.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>choose(move(day.value,Number(b.dataset.step))))
+    form.querySelectorAll('[data-relative]').forEach(b=>b.onclick=()=>choose(move(form.dataset.today,Number(b.dataset.relative))))
+    const toggle=$('#weekToggle')
+    if(toggle)toggle.setAttribute('aria-expanded',String(showWeek))
+    if(toggle)toggle.onclick=()=>{
+      showWeek=!showWeek;toggle.setAttribute('aria-expanded',String(showWeek))
+      form.elements.week.value=showWeek?'1':'0'
+      week({});changed()
+    }
+    form.elements.km.addEventListener('input',()=>{$('#estimatedKm').hidden=true})
+    form.elements.estimated.addEventListener('change',()=>{$('#estimatedKm').hidden=true})
+    $('#sumKm').onclick=()=>{
+      const values=$('#parts').value.trim().split(/\s*\+\s*|\s+/)
+      const hint=$('#sumHint')
+      if(!values.every(v=>/^\d{1,9}([.,]\d{1,2})?$/.test(v))){
+        hint.textContent='Пример ввода — 4,2 + 7,8 + 3';return
+      }
+      const sum=values.reduce((n,v)=>{
+        const [km,m='']=v.split(/[.,]/)
+        return n+Number(km)*100+Number(m.padEnd(2,'0'))
+      },0)
+      if(sum>=1e12){hint.textContent='Слишком большой пробег';return}
+      form.elements.km.value=(sum/100).toFixed(2).replace('.',',')
+      form.elements.estimated.checked=true
+      hint.textContent='Пробег отмечен как оценка'
+      $('#estimatedKm').hidden=false
+      $('#distance').open=false
+      changed()
+    }
+  }
+  numberRows()
+  changed()
+}
+document.querySelectorAll('.times').forEach(setupShift)
