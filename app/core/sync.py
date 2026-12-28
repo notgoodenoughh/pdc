@@ -17,6 +17,8 @@ def asset(request, name):
     data = (Path(__file__).parent / name).read_bytes()
     if name == "sw.js":
         from .assets import urls
+        icons = (Path(__file__).parent / "templates" / "icons.html").read_bytes()
+        data = data.replace(b"__ICONS__", icons)
         data = data.replace(b"__CSS__", urls["css"].encode()).replace(b"__JS__", urls["js"].encode())
     return HttpResponse(data, content_type="text/javascript; charset=utf-8")
 

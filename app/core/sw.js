@@ -1,6 +1,6 @@
 // Список общих ресурсов берётся из той же сборки, что и разметка.
 const files=['/capture/', '__CSS__', '__JS__']
-const cacheName='pdc-capture-10-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
+const cacheName='pdc-capture-11-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   await cache.addAll(files.map(path=>new Request(path,{redirect:'error'})))
@@ -41,6 +41,7 @@ self.addEventListener('fetch',event=>{
 // Только для медленного запуска корневой страницы. Не сохраняем ответ с данными.
 const launch=`<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+__ICONS__
 <title>Сегодня · PDC</title><style>
 #launch{position:fixed;inset:0;z-index:100;background:#f4f5f2;color:#123e35;display:grid;place-content:center;justify-items:center;gap:18px;font:700 26px system-ui}
 #launch i{width:88px;height:3px;border-radius:4px;overflow:hidden;background:#10594d25}

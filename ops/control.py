@@ -38,7 +38,7 @@ def pack(entries):
             if path.is_symlink() or not path.is_file():
                 raise ValueError(path)
             raw = path.read_bytes()
-            if path.suffix not in (".whl", ".key", ".pem"):
+            if path.suffix not in (".whl", ".key", ".pem", ".png"):
                 raw = raw.replace(b"\r\n", b"\n")
             info = tarfile.TarInfo(dest)
             info.size, info.mode = len(raw), 0o600
@@ -49,6 +49,9 @@ def pack(entries):
 def bundle():
     entries = [(p, p.as_posix()) for p in sorted(Path("app").rglob("*"))
                if p.suffix in (".html", ".py", ".js") and not p.name.startswith(".")]
+    for size in (32, 180, 192):
+        icon = Path("app/core/icons") / f"{size}.png"
+        entries.append((icon, icon.as_posix()))
     entries.append((Path("requirements.txt"), "requirements.txt"))
     entries += [(Path("ops") / f, "ops/" + f) for f in SERVER]
     for line in Path("requirements.txt").read_text().splitlines():

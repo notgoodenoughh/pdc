@@ -9,6 +9,11 @@ def module_routes(modules):
 
 
 urlpatterns = [
+    path("apple-touch-icon.png", assets.icon, {"size": 180}),
+    path("apple-touch-icon-precomposed.png", assets.icon, {"size": 180}),
+    path("favicon.ico", assets.icon, {"size": 32}),
+    path("favicon-32.png", assets.icon, {"size": 32}),
+    path("icon-192.png", assets.icon, {"size": 192}),
     *[path(url[1:], assets.asset, {"kind": kind}) for kind, url in assets.urls.items()],
     path("system/", extra.system, name="system"),
     path("organizer.json", extra.export),

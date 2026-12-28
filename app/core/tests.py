@@ -41,6 +41,15 @@ class CoreTests(TestCase):
         for path in ("/delivery/new/", "/files/?q=test", "/delivery/?period=week", "/desk/"):
             self.assertNotContains(self.client.get(path), 'id="tabPanel"')
 
+    def test_icons(self):
+        for path, size in (("/apple-touch-icon.png", 180), ("/favicon-32.png", 32), ("/icon-192.png", 192)):
+            response = self.client.get(path)
+            self.assertEqual(response["Content-Type"], "image/png")
+            self.assertEqual(int.from_bytes(response.content[16:20], "big"), size)
+        self.assertEqual(self.client.get("/favicon.ico").content[22:], self.client.get("/favicon-32.png").content)
+        for url in ("/login/", "/capture/", "/sw.js"):
+            self.assertContains(self.client.get(url), 'href="/apple-touch-icon.png"')
+
     def test_worker_boot_assets(self):
         from .assets import urls
         worker = self.client.get("/sw.js")

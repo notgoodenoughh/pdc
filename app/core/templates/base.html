@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "icons.html" %}
 <title>{% block title %}Рабочее пространство{% endblock %} · PDC</title>
 <link rel="stylesheet" href="{{ ui.css }}">
 {% if request.user.is_authenticated %}<script defer src="{{ ui.js }}"></script>{% endif %}</head>

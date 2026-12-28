@@ -1,6 +1,7 @@
 """Только общие ресурсы без данных владельца."""
 import gzip
 import hashlib
+import struct
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_not_required
@@ -13,6 +14,20 @@ styles = b"\n".join((ROOT / "templates" / name).read_bytes() for name in (
 sources = {"css": styles + b"\n[hidden]{display:none!important}", "js": (ROOT / "pdc.js").read_bytes() + b"\n" + (ROOT / "tabs.js").read_bytes()}
 urls = {kind: f"/ui/{hashlib.sha256(data).hexdigest()[:20]}.{kind}" for kind, data in sources.items()}
 compressed = {kind: gzip.compress(data, mtime=0) for kind, data in sources.items()}
+
+
+@login_not_required
+@require_safe
+def icon(request, size):
+    data = (ROOT / "icons" / f"{size}.png").read_bytes()
+    mime = "image/png"
+    if request.path == "/favicon.ico":
+        # Один PNG внутри стандартного контейнера ICO.
+        data = struct.pack("<HHHBBBBHHII", 0, 1, 1, size, size, 0, 0, 1, 32, len(data), 22) + data
+        mime = "image/x-icon"
+    response = HttpResponse(data, content_type=mime)
+    response.static_ui = True
+    return response
 
 
 @login_not_required
