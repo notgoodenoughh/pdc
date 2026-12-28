@@ -1,0 +1,18 @@
+{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% block ledger %}
+<a href="/bills/{{ p.bill_id }}/">‹ {{ p.bill.name }}</a>
+<h1>Досрочный взнос</h1>
+<div class="slab"><small>{{ p.day|date:"j E Y" }} · внесено {{ p.amount|rub }}</small>
+<strong>{{ difference|rub }}</strong><small>Снижение будущих процентов по расчёту</small></div>
+<section>
+<div class="delta"><span></span><b>До</b><b>После</b></div>
+<div class="delta"><span>Долг</span>{{ before.balance|rub }}{{ after.balance|rub }}</div>
+<div class="delta"><span>Платёж</span>{{ before.next|rub }}{{ after.next|rub }}</div>
+<div class="delta"><span>Осталось</span><b>{{ before.rows|length }}</b><b>{{ after.rows|length }}</b></div>
+<div class="delta"><span>Закрытие</span><b>{{ before.end|date:"d.m.Y" }}</b><b>{{ after.end|date:"d.m.Y"|default:"Закрыто" }}</b></div>
+<div class="delta"><span>Проценты</span>{{ before.interest|rub }}{{ after.interest|rub }}</div>
+<p class="foot">Оценка на момент взноса. Сверьте с графиком банка. Позднейшие изменения карточки здесь не учитываются.</p>
+{% include "bills/rows.html" with title="Прежний график" plan=before %}
+{% include "bills/rows.html" with title="Новый график" plan=after %}
+</section>
+{% endblock %}

@@ -56,6 +56,13 @@ class BillsTests(TestCase):
         self.assertEqual(b.balance, 5000)
         payment = Payment.objects.get()
         self.assertContains(self.client.get("/bills/?month=2026-01"), "досрочно")
+        compare = f"/bills/{b.pk}/compare/{payment.pk}/"
+        page = self.client.get(compare)
+        self.assertEqual(page.context["difference"], D("100.25"))
+        self.assertEqual(page.context["after"]["end"], b.due)
+        Bill.objects.filter(pk=b.pk).update(rate=0)
+        self.assertEqual(self.client.get(compare).context["difference"], D("100.25"))
+        Bill.objects.filter(pk=b.pk).update(rate=12)
         undo = f"/bills/{b.pk}/undo/"
         self.assertEqual(self.client.post(undo, {"payment": payment.pk}).status_code, 302)
         self.assertEqual(self.client.post(undo, {"payment": payment.pk}).status_code, 409)
@@ -87,6 +94,23 @@ class BillsTests(TestCase):
         b.refresh_from_db()
         self.assertEqual(b.balance, 10000)
         self.assertFalse(Payment.objects.exists())
+
+    def test_tasks_and_year(self):
+        from desk.models import Task
+        from desk.calendar import occurrences
+        task = Task.objects.create(title="Документы", due=date(2023, 1, 31), repeat="monthly", anchor=31)
+        Task.objects.create(title="Закрытое дело", due=date(2024, 2, 1), completed="2024-02-01T00:00:00Z")
+        Bill.objects.create(kind="regular", amount=100, due=date(2024, 2, 5), anchor=5, name="Связь")
+        view = self.client.get("/bills/?month=2024-02")
+        self.assertContains(view, "Документы")
+        self.assertNotContains(view, "Закрытое дело")
+        self.assertEqual(view.context["calendar"][-1][0], date(2024, 2, 29))
+        self.assertEqual(view.context["year_plan"], 1100)
+        self.assertEqual(view.context["plan_total"], 100)
+        self.assertNotContains(self.client.get("/bills/?month=2024-02&scope=ip"), "Документы")
+        task.repeat = "weekly"
+        self.assertEqual(len(list(occurrences(task, date(2024, 2, 1), date(2024, 3, 1)))), 4)
+        self.assertEqual(Task.objects.count(), 2)
 
     def test_calendar(self):
         params = dict(name="Связь", due="2024-01-31", amount="100,50", scope="ip", revision=0, token=uuid4())

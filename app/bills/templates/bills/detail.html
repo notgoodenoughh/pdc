@@ -13,6 +13,7 @@
 {% if payments %}<section><h2>История оплат</h2>{% for p in payments %}
 <div class="line"><div>{{ p.day|date:"d.m.Y" }}<small>{% if p.early %}Досрочно{% else %}По плану{% endif %}{% if p.reversed_at %} · отменено{% endif %}</small></div>
 <div>{{ p.amount|rub }}{% if p.after.balance != None %}<small>Остаток <span class="money">{{ p.after.balance }} ₽</span></small>{% endif %}</div></div>
+{% if p.early and not p.reversed_at %}<a href="/bills/{{ b.pk }}/compare/{{ p.pk }}/">До и после взноса →</a>{% endif %}
 {% if not p.reversed_at and p.after.revision == b.revision %}<details><summary>Отменить запись</summary><form method="post" action="/bills/{{ b.pk }}/undo/">{% csrf_token %}<input type="hidden" name="payment" value="{{ p.pk }}"><button class="secondary">Вернуть прежний план</button></form></details>{% endif %}
 {% endfor %}</section>{% endif %}
 {% endblock %}

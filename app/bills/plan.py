@@ -3,6 +3,7 @@ import calendar
 from datetime import date
 from decimal import Decimal as D, ROUND_HALF_UP, localcontext
 from typing import NamedTuple
+from types import SimpleNamespace
 
 
 class Row(NamedTuple):
@@ -45,6 +46,16 @@ def schedule(bill):
             if not debt:
                 return rows
         raise ValueError("Срок больше 600 платежей. Проверьте сумму и ставку.")
+
+
+def previous_plan(data):
+    bill = SimpleNamespace(kind="loan", closed=data["closed"], due=date.fromisoformat(data["due"]),
+                           anchor=data["anchor"], balance=D(data["balance"]), rate=D(data["rate"]),
+                           amount=D(data["amount"]) if data["amount"] is not None else None,
+                           months=data["months"])
+    rows = schedule(bill)
+    return dict(balance=bill.balance, rows=rows, interest=sum(r.interest for r in rows),
+                end=rows[-1].due if rows else None, next=rows[0].amount if rows else 0)
 
 
 def events(bill, start, rows):

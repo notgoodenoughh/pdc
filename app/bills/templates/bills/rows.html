@@ -1,0 +1,3 @@
+{% load delivery_ui %}{% if plan.rows %}<details><summary>{{ title }}</summary>
+{% for r in plan.rows %}<div class="line"><div>{{ r.due|date:"d.m.Y" }}<small>Проценты {{ r.interest|rub }}</small></div><div>{{ r.amount|rub }}<small>Остаток {{ r.remaining|rub }}</small></div></div>{% endfor %}
+</details>{% endif %}

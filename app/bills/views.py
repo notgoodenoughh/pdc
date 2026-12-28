@@ -5,10 +5,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from core.dates import today
+from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
 from .models import Bill, Payment
-from .plan import schedule, events, month
+from .plan import schedule, events, month, previous_plan
 
 
 def home(request):
@@ -26,19 +27,38 @@ def home(request):
         all_bills = all_bills.filter(scope=scope)
     bills = list(all_bills.filter(closed=False))
     calendar = []
+    months = [start.replace(month=n) for n in range(1, 13)]
+    year = [dict(day=d, planned=0, paid=0) for d in months]
     for b in bills:
         rows = schedule(b)
         b.next_amount = rows[0].amount if rows else b.amount
         b.end = rows[-1].due if rows else None
-        calendar.extend(events(b, start, rows))
+        if rows:
+            for row in rows:
+                if row.due.year == start.year:
+                    year[row.due.month - 1]["planned"] += row.amount
+                    if row.due.month == start.month:
+                        calendar.append((row.due, row.amount, b))
+        else:
+            for bucket in year:
+                entries = events(b, bucket["day"], rows)
+                if entries:
+                    bucket["planned"] += b.amount
+                    if bucket["day"] == start:
+                        calendar.extend(entries)
+    if not scope:
+        calendar.extend(deadlines(start, month(start, 1, 1)))
     calendar.sort(key=lambda event: event[0])
-    paid = Payment.objects.filter(bill__in=all_bills, reversed_at=None, day__gte=start,
-                                  day__lt=month(start, 1, 1)).select_related("bill").order_by("-day", "-pk")
+    payments = Payment.objects.filter(bill__in=all_bills, reversed_at=None, day__year=start.year)
+    for when, amount in payments.values_list("day", "amount"):
+        year[when.month - 1]["paid"] += amount
+    paid = payments.filter(day__gte=start, day__lt=month(start, 1, 1)).select_related("bill").order_by("-day", "-pk")
     return render(request, "bills/home.html", dict(
         kinds=Bill._meta.get_field("kind").choices, bills=bills, closed=all_bills.filter(closed=True),
         debt=sum(b.balance for b in bills if b.kind == "loan"), today=day, scope=scope,
         calendar=calendar, paid=paid, paid_total=sum(p.amount for p in paid),
-        plan_total=sum(amount for _, amount, _ in calendar), start=start,
+        year=year, year_plan=sum(m["planned"] for m in year), year_paid=sum(m["paid"] for m in year),
+        plan_total=year[start.month - 1]["planned"], start=start,
         prev=month(start, -1, 1), following=month(start, 1, 1)))
 
 
@@ -48,6 +68,15 @@ def detail(request, pk):
     return render(request, "bills/detail.html", dict(
         b=b, rows=rows, interest=sum(r.interest for r in rows), total=sum(r.amount for r in rows),
         last=rows[-1] if rows else None, payments=b.payments.all()))
+
+
+def compare(request, pk, payment_id):
+    p = get_object_or_404(Payment.objects.select_related("bill"), pk=payment_id, bill_id=pk,
+                          early=True, bill__kind="loan")
+    before, after = previous_plan(p.before), previous_plan(p.after)
+    return render(request, "bills/compare.html", dict(
+        p=p, before=before, after=after,
+        difference=before["interest"] - after["interest"]))
 
 
 def edit(request, pk=None, kind=None):
