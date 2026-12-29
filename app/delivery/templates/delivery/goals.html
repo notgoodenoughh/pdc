@@ -23,7 +23,8 @@
 <div class="actions">{% for kind,label in kinds %}<a class="btn secondary" href="{% url 'delivery:goal' kind %}">＋ {{ label }}</a>{% endfor %}</div>
 {% endif %}
 {% for c in cards %}{% with g=c.goal %}
-<section>
+<section id="goal-{{ g.pk }}">
+{% if c.duplicate %}<p class="error">На период есть несколько целей. Оставьте одну, остальные уберите в архив.</p>{% endif %}
 <div class="row"><h2>{{ g.get_kind_display }}</h2><a class="tiny" href="{% url 'delivery:edit_goal' g.pk %}">Изменить</a></div>
 <small>{{ g.first|date:"j E Y" }} — {{ g.last|date:"j E Y" }}</small>
 {% if c.offer %}<p>Бонус сверх заказов · {{ g.amount|rub }}</p>{% else %}<p>После топлива и расходов</p>{% endif %}

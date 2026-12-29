@@ -45,11 +45,11 @@ with tempfile.TemporaryDirectory() as folder:
     client = Client(HTTP_HOST="127.0.0.1")
     client.force_login(User.objects.create_user("owner"))
     print("1000 integer controls OK")
-    for route in ["?period=month&on=2026-12-01", "?period=all", "export/json/"]:
+    for route in ["/", "/delivery/?period=month&on=2026-12-01", "/delivery/?period=all", "/delivery/export/json/"]:
         samples = []
         for _ in range(5):
             start = perf_counter()
-            response = client.get("/delivery/" + route)
+            response = client.get(route)
             samples.append(perf_counter() - start)
             assert response.status_code == 200
         print(route, round(median(samples)*1000), "ms", len(response.content), "bytes")

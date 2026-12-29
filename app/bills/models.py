@@ -37,5 +37,9 @@ class Payment(Record):
     after = models.JSONField()
     reversed_at = models.DateTimeField(null=True)
 
+    @property
+    def recorded_scope(self):
+        return {"ip": "ИП", "me": "Личные"}.get(self.before.get("scope"), "Раздел не подтверждён")
+
     class Meta:
         ordering = ["-pk"]

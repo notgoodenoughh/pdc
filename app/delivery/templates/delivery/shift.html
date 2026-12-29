@@ -13,7 +13,8 @@
 <div id="week" hidden></div>
 <div id="weekList" hidden></div>
 <p id="sameDay" role="status" hidden></p>
-{% include "delivery/field.html" with field=form.amount %}
+<div class="amountRow">{% include "delivery/field.html" with field=form.amount %}
+<label class="noBonus">{{ form.no_bonus }}Без бонуса</label></div>
 <div class="duo">{% include "delivery/field.html" with field=form.orders %}{% include "delivery/field.html" with field=form.km %}</div>
 {% if form.handoffs.value or form.handoffs.value == 0 or form.handoffs.errors %}{% include "delivery/field.html" with field=form.handoffs %}<small>Ранее указано отдельно. Очистите поле, чтобы брать число заказов.</small>{% endif %}
 <details id="distance"><summary>Сложить километры заказов</summary>

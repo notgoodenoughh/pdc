@@ -40,3 +40,13 @@ class GarageTests(TestCase):
         rows = [Entry(odometer=1100, work_km=60), Entry(odometer=1130)]
         result = metrics(Car(odometer=1000), rows)
         self.assertEqual((result["personal"],result["work"],result["unknown"]),(40,60,30))
+
+    def test_unknown_zero_and_mixed_payments(self):
+        rows = [Entry(kind="fuel", odometer=i) for i in (100, 300)]
+        self.assertIsNone(metrics(None, rows)["fuel"])
+        rows[0].paid = D(0)
+        self.assertEqual(metrics(None, rows)["paid"], 0)
+        self.assertEqual(metrics(None, rows)["missing_paid"], 1)
+        self.assertIsNone(metrics(None, rows)["cost"])
+        rows[1].paid = D(0)
+        self.assertEqual(metrics(None, rows)["cost"], 0)

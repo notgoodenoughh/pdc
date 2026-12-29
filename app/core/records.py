@@ -27,6 +27,9 @@ class RecordForm(forms.ModelForm):
             elif isinstance(field.widget, forms.Textarea):
                 field.widget.attrs["rows"] = 2
 
+    def can_write(self):
+        return True
+
     def groups(self):
         for title, keys in self.sections:
             fields = [self[key] for key in keys.split()]
@@ -40,6 +43,8 @@ def persist(form):
     revision = form.cleaned_data["revision"]
     token = form.cleaned_data["token"]
     with transaction.atomic():
+        if not form.can_write():
+            return None
         if obj.pk is None:
             previous = model.objects.filter(token=token).first()
             if previous:

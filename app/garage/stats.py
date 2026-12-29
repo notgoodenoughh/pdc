@@ -16,13 +16,15 @@ def metrics(car, entries):
     litres = D(0)
     burn = None
     missing = False
-    paid = D(0)
-    fuel = D(0)
+    costs = [e for e in entries if e.kind != "meter" or e.paid is not None]
+    known_paid = [e.paid for e in costs if e.paid is not None]
+    fuel_paid = [e.paid for e in costs if e.kind == "fuel" and e.paid is not None]
+    paid = sum(known_paid, D(0)) if known_paid else None
+    fuel = sum(fuel_paid, D(0)) if fuel_paid else None
+    missing_paid = len(costs) - len(known_paid)
     for x in entries:
-        paid += x.paid or 0
         if x.kind != "fuel":
             continue
-        fuel += x.paid or 0
         x.price = rate(x.paid, x.litres) if x.paid is not None else None
         if start is not None:
             if x.litres is None:
@@ -50,7 +52,8 @@ def metrics(car, entries):
         last = row.odometer
     inconsistent = any(b < a for a, b in zip([initial] + readings, readings))
     distance = km - initial if initial is not None and not inconsistent else None
-    return dict(km=km, distance=distance, paid=paid, fuel=fuel, cost=rate(paid, distance),
+    return dict(km=km, distance=distance, paid=paid, fuel=fuel, missing_paid=missing_paid,
+                cost=rate(paid, distance) if paid is not None and not missing_paid else None,
                 known=known, work=work, personal=known-work, bad_split=bad_split,
                 unknown=distance-known if distance is not None else None,
                 burn=None if inconsistent else burn, inconsistent=inconsistent)

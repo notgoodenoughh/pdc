@@ -17,8 +17,9 @@
 {% if stats.known and not stats.inconsistent %}<p>Доставка · {{ stats.work }} км<br>Личные · {{ stats.personal }} км</p>{% endif %}
 {% if stats.unknown %}<p>Не распределено · {{ stats.unknown }} км</p>{% endif %}
 {% if stats.bad_split %}<p class="error">Для разбивки проверьте начальный пробег и километры доставки.</p>{% endif %}
-<p>Оплачено по записям · {{ stats.paid|rub }}</p><p>Из них топливо · {{ stats.fuel|rub }}</p>
-<p>Оплачено на км · {{ stats.cost|rub }}</p>
+<p>Оплачено по записям · {% if stats.paid == None %}Нет данных{% else %}{{ stats.paid|rub }}{% endif %}</p><p>Из них топливо · {% if stats.fuel == None %}Нет данных{% else %}{{ stats.fuel|rub }}{% endif %}</p>
+{% if stats.missing_paid %}<small>Без суммы · {{ stats.missing_paid }}. Итог только по известным оплатам.</small>{% endif %}
+<p>Оплачено на км · {% if stats.cost == None %}Нет данных{% else %}{{ stats.cost|rub }}{% endif %}</p>
 <p>Расход · {{ stats.burn|num }} л/100 км</p>
 <small>Последний интервал между полными баками с показаниями одометра. Нужны литры всех заправок внутри интервала.</small>
 {% if stats.inconsistent %}<p class="error">Проверьте последовательность пробега.</p>{% endif %}

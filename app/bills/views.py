@@ -49,7 +49,10 @@ def home(request):
     if not scope:
         calendar.extend(deadlines(start, month(start, 1, 1)))
     calendar.sort(key=lambda event: event[0])
-    payments = Payment.objects.filter(bill__in=all_bills, reversed_at=None, day__year=start.year)
+    payments = Payment.objects.filter(reversed_at=None, day__year=start.year)
+    if scope:
+        payments = payments.filter(before__scope=scope)
+    unclassified = payments.filter(before__scope__isnull=True) if not scope else payments.none()
     for when, amount in payments.values_list("day", "amount"):
         year[when.month - 1]["paid"] += amount
     paid = payments.filter(day__gte=start, day__lt=month(start, 1, 1)).select_related("bill").order_by("-day", "-pk")
@@ -57,6 +60,8 @@ def home(request):
         kinds=Bill._meta.get_field("kind").choices, bills=bills, closed=all_bills.filter(closed=True),
         debt=sum(b.balance for b in bills if b.kind == "loan"), today=day, scope=scope,
         calendar=calendar, paid=paid, paid_total=sum(p.amount for p in paid),
+        unknown_month=sum(p.amount for p in paid if not p.before.get("scope")),
+        unknown_year=sum(unclassified.values_list("amount", flat=True)),
         year=year, year_plan=sum(m["planned"] for m in year), year_paid=sum(m["paid"] for m in year),
         plan_total=year[start.month - 1]["planned"], start=start,
         prev=month(start, -1, 1), following=month(start, 1, 1)))
@@ -101,7 +106,7 @@ def edit(request, pk=None, kind=None):
 
 
 def snapshot(b):
-    return {"months": b.months, "closed": b.closed, "revision": b.revision, "anchor": b.anchor,
+    return {"name": b.name, "scope": b.scope, "months": b.months, "closed": b.closed, "revision": b.revision, "anchor": b.anchor,
         "rate": str(b.rate) if b.rate is not None else None, "yearly": b.yearly,
         "due": b.due.isoformat(), "amount": str(b.amount) if b.amount is not None else None,
         "balance": str(b.balance) if b.balance is not None else None}

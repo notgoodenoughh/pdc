@@ -37,7 +37,8 @@ def month_end(now, scenarios):
     plan = Schedule.objects.filter(month=first).first()
     dates = sorted({date.fromisoformat(d) for d in plan.days} if plan else set())
     dates = [d for d in dates if now <= d <= last and d not in used]
-    goal = Goal.objects.filter(kind="month", first=first, archived=False).first()
+    goals = list(Goal.objects.filter(kind="month", first=first, archived=False)[:2])
+    goal = goals[0] if len(goals) == 1 else None
     target = goal.amount if goal else None
     variants = []
     for row in scenarios:
@@ -50,5 +51,5 @@ def month_end(now, scenarios):
                                  time=row.minutes*n if row.minutes else None,
                                  base=projection(actual, target, row.result, row.minutes, n),
                                  plain=projection(actual, target, row.without, row.minutes, n)))
-    return dict(actual=actual, known=len(known), missing=len(history)-len(known), last=last,
+    return dict(duplicate=len(goals)>1, actual=actual, known=len(known), missing=len(history)-len(known), last=last,
                 target=target, dates=dates, available=available, variants=variants)

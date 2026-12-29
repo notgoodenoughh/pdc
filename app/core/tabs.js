@@ -13,6 +13,58 @@ function quickTabs(){
   notice.className='tabNotice'
   panel.before(notice)
 
+  // Только память текущей вкладки. Снимки сервера не содержат ввод владельца.
+  let draft=null
+  function saveDraft(){
+    const note=$('#id_note')
+    if(!note)return
+    draft=note.value===note.defaultValue?null:{
+      text:note.value,revision:note.form.elements.revision.value
+    }
+  }
+  function restoreDraft(){
+    const note=$('#id_note')
+    if(!note||!draft)return
+    const form=note.form,version=form.elements.revision
+    const current=version.value
+    note.closest('details').open=true
+    note.value=draft.text
+    version.value=draft.revision
+    const bar=document.createElement('div')
+    bar.className='notice'
+    bar.textContent='Черновик этой вкладки. '
+    if(current!==draft.revision){
+      bar.id='noteConflict'
+      bar.textContent='Заметка изменилась в другой вкладке. Сохранено на сервере:'
+      const saved=document.createElement('pre')
+      saved.textContent=note.defaultValue
+      bar.append(saved)
+      const merge=document.createElement('button')
+      merge.type='button'
+      merge.className='secondary'
+      merge.textContent='Продолжить со своим текстом'
+      merge.onclick=()=>{
+        version.value=current
+        bar.remove()
+        note.focus()
+      }
+      bar.append(merge)
+    }
+    const discard=document.createElement('button')
+    discard.id='discardDraft'
+    discard.type='button'
+    discard.className='plain'
+    discard.textContent='Отменить правки'
+    discard.onclick=()=>{
+      draft=null
+      note.value=note.defaultValue
+      version.value=current
+      bar.remove()
+    }
+    bar.append(discard)
+    note.before(bar)
+  }
+
   function snapshot(doc){
     const node=doc.querySelector('#tabPanel').cloneNode(true)
     node.querySelectorAll(':scope > .notice').forEach(n=>n.remove())
@@ -36,6 +88,7 @@ function quickTabs(){
     notice.textContent=''
   }
   function logout(){
+    draft=null
     signature=''
     stopped=true
     clear()
@@ -80,9 +133,11 @@ function quickTabs(){
   }
   function show(path,data){
     box?.close()
+    saveDraft()
     const next=data.node.cloneNode(true)
     panel.replaceWith(next)
     panel=next
+    restoreDraft()
     signature=data.signature
     active=path
     document.title=data.title
@@ -132,8 +187,6 @@ function quickTabs(){
        !paths.includes(a.getAttribute('href'))||a.target||!navigator.onLine)return
     e.preventDefault()
     if($('#picker')?.disabled){notice.textContent='Дождитесь загрузки файла.';return}
-    const note=$('#id_note')
-    if(note&&note.value!==note.defaultValue&&!confirm('Уйти без сохранения заметки?'))return
     go(a.pathname,a.pathname!==location.pathname)
   })
   window.addEventListener('popstate',()=>{
@@ -142,7 +195,7 @@ function quickTabs(){
     else go(location.pathname,false)
   })
   document.addEventListener('visibilitychange',()=>document.hidden?clear():warm())
-  window.addEventListener('pagehide',clear)
+  window.addEventListener('pagehide',()=>{draft=null;clear()})
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
   window.addEventListener('storage',e=>{
     if(e.key==='pdc-device'&&!e.newValue){logout();location.replace('/login/')}

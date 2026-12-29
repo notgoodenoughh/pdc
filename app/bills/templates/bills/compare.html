@@ -1,6 +1,6 @@
 {% extends "bills/layout.html" %}{% load delivery_ui %}
 {% block ledger %}
-<a href="/bills/{{ p.bill_id }}/">‹ {{ p.bill.name }}</a>
+<a href="/bills/{{ p.bill_id }}/">‹ {{ p.before.name|default:"Обязательство" }}</a>
 <h1>Досрочный взнос</h1>
 <div class="slab"><small>{{ p.day|date:"j E Y" }} · внесено {{ p.amount|rub }}</small>
 <strong>{{ difference|rub }}</strong><small>Снижение будущих процентов по расчёту</small></div>

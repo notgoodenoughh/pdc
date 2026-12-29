@@ -1,5 +1,8 @@
 .shiftpad [hidden],.times [hidden]{display:none!important}
 .shiftpad .submitShift{display:block}
+.amountRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.amountRow .noBonus{display:flex;align-items:center;gap:6px;min-height:48px;margin-bottom:8px;font-size:14px;cursor:pointer}
+.shiftpad .noBonus input{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--green)}
 #weekList a{display:grid;grid-template-columns:0.75fr 1.1fr 0.8fr 1fr 1.6fr;gap:6px;align-items:center;font-size:14px;min-height:44px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #weekList:not(:empty){margin-bottom:10px}
 @media(max-width:550px){#weekList a{grid-template-columns:1fr 1fr 1fr;gap:2px;font-size:13px;padding:4px 0}#weekList a span:last-child{grid-column:span 2}}

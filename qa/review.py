@@ -64,4 +64,10 @@ with tempfile.TemporaryDirectory() as tmp:
     data = metrics(None, [Entry(kind="fuel", litres=20, odometer=100),
                           Entry(kind="fuel", litres=22, odometer=300)])
     print("fuel, cost per km, missing all payments", data["fuel"], data["cost"])
+    assert Shift.objects.count() == 1 and historical() is None
+    assert c.get("/delivery/?period=all").context["stats"]["sums"]["result"] == 1690
+    assert month_end(now, [])["actual"] == 1690
+    assert Goal.objects.filter(kind="month", archived=False).count() == 1
+    assert totals() == [1000, 0]
+    assert data["fuel"] is None and data["cost"] is None
     connection.close()

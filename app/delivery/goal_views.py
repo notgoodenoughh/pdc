@@ -35,6 +35,18 @@ class GoalForm(RecordForm):
         if self.instance.pk:
             self.sections.append(("", "archived"))
 
+    def can_write(self):
+        # SQLite IMMEDIATE исключает вторую запись между повторной проверкой и INSERT.
+        obj = self.instance
+        if obj.archived or obj.kind == "offer":
+            return True
+        matches = Goal.objects.filter(first=obj.first, kind=obj.kind, archived=False)
+        matches = matches.exclude(pk=obj.pk) if obj.pk else matches.exclude(token=self.cleaned_data["token"])
+        if matches.exists():
+            self.add_error(None, "На этот период уже сохранена другая цель.")
+            return False
+        return True
+
     def clean(self):
         data = super().clean()
         kind = self.instance.kind

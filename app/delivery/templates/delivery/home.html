@@ -2,6 +2,10 @@
 {% block body %}
 {% if archive %}<h2>Архив</h2><a href="{% url 'delivery:home' %}">Вернуться к отчётам</a>
 {% else %}{% include "delivery/range.html" %}
+{% if future_shifts or future_payments %}<details><summary>Проверить даты · записи из будущего вне итогов</summary>
+{% for s in future_shifts %}<a class="line" href="{% url 'delivery:edit' s.pk %}">Смена · {{ s.day|date:"d.m.Y" }} · № {{ s.pk }}</a>{% endfor %}
+{% for p in future_payments %}<a class="line" href="{% url 'delivery:edit_payment' p.pk %}">Платёж · {{ p.day|date:"d.m.Y" }} · № {{ p.pk }}</a>{% endfor %}
+</details>{% endif %}
 {% with s=stats %}
 <div class="metrics number">
 <div class="metric"><small>После топлива и расходов</small><strong>{{ s.sums.result|rub }}</strong><small>Смен с итогом {{ s.done }} из {{ s.n }} · оценок {{ s.estimates }}</small></div>

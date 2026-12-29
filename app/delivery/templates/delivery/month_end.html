@@ -10,6 +10,7 @@
 </style>
 <section class="horizon"><h2>До конца месяца · {{ month.last|date:"j E" }}</h2>
 <div class="line"><span>Факт после расходов<small>Смен с итогом · {{ month.known }}</small></span><b>{{ month.actual|rub }}</b></div>
+{% if month.duplicate %}<p class="error">Несколько целей на месяц. <a href="/delivery/goals/">Выберите одну, остальные уберите в архив</a>.</p>{% endif %}
 {% if month.target != None %}<div class="line">Цель месяца<b>{{ month.target|rub }}</b></div>{% endif %}
 <div class="line"><span>Выходов по календарю · {{ month.dates|length }}</span><a href="{% url 'delivery:goals' %}">Цели и даты →</a></div>
 {% if month.missing %}<p>Нет результата у смен · {{ month.missing }}. Уточните их для прогноза.</p>
@@ -19,6 +20,7 @@
 <details><summary>{{ v.name }} · {{ v.base.end|rub }}<small>{{ v.label }} · выходов {{ v.n }}</small></summary>
 {% if v.time %}<div class="line">Время выходов<b>{{ v.time|clock }}</b></div>{% endif %}
 <div class="line">Без новых бонусов<b>{{ v.plain.end|rub }}</b></div>
+{% if month.duplicate %}<p class="error">Несколько целей на месяц. <a href="/delivery/goals/">Выберите одну, остальные уберите в архив</a>.</p>{% endif %}
 {% if month.target != None %}
 {% include "delivery/needed.html" with variant=v.base label="До цели" %}
 {% include "delivery/needed.html" with variant=v.plain label="Без новых бонусов" %}

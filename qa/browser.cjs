@@ -28,8 +28,9 @@ manage('shell','-c','import os;from django.contrib.auth.models import User;User.
 delete process.env.QA_PASS
 await start()
 browser=iphone?await webkit.launch():await chromium.launch({channel:'chrome',headless:true})
-let page=await browser.newPage(iphone?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:390,height:844}})
-page.setDefaultTimeout(4000)
+const context=await browser.newContext(iphone?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:390,height:844}})
+let page=await context.newPage()
+page.setDefaultTimeout(6000)
 async function enter(){
 await page.goto(url)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))

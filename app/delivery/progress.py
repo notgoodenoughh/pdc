@@ -72,7 +72,10 @@ def cards(goals, now, rows=None):
         rows = [calculate(s) for s in Shift.objects.filter(archived=False, day__range=(first, now))]
     schedule = {date.fromisoformat(d) for s in Schedule.objects.filter(
         month__range=(now.replace(day=1), max(g.last for g in goals))) for d in s.days}
-    return [progress(g, rows, schedule, now) for g in goals]
+    from collections import Counter
+    counts = Counter((g.kind, g.first) for g in goals if not g.archived and g.kind != "offer")
+    return [dict(progress(g, rows, schedule, now), duplicate=counts[g.kind, g.first] > 1)
+            for g in goals]
 
 
 def active_goals(now):

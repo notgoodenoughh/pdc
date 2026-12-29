@@ -7,15 +7,17 @@
 <a href="?scope=ip&month={{ start|date:'Y-m' }}" {% if scope == 'ip' %}aria-current="page"{% endif %}>ИП</a></div>
 <div class="slab"><small>Остаток по кредитам и Сплиту на сегодня</small><strong>{{ debt|rub }}</strong>
 <div class="duo"><div><small>План · {{ start|date:"M Y" }}</small><b>{{ plan_total|rub }}</b></div><div><small>Оплачено за месяц</small><b>{{ paid_total|rub }}</b></div></div></div>
+{% if unknown_month %}<p class="notice">Раздел не подтверждён · в сумме за месяц {{ unknown_month|rub }}</p>{% endif %}
 <section>
 <div class="barrow calendar"><a aria-label="Предыдущий месяц" href="?scope={{ scope }}&month={{ prev|date:'Y-m' }}">‹</a><b>{{ start|date:"F Y"|capfirst }}</b><a aria-label="Следующий месяц" href="?scope={{ scope }}&month={{ following|date:'Y-m' }}">›</a></div>
 {% if not scope %}<div class="barrow"><small>Платежи и открытые задачи</small><a href="/desk/task/">＋ Задача</a></div>{% endif %}
 {% for day,amount,b in calendar %}{% if amount == None %}<a class="line" href="/desk/task/{{ b.pk }}/"><div>{{ b.title }}<small {% if day < today %}class="late"{% endif %}>{{ day|date:"j E" }} · {% if day != b.due %}повтор по плану{% else %}задача{% endif %}</small></div><span>›</span></a>
 {% else %}<a class="line" href="/bills/{{ b.pk }}/"><div>{{ b.name }}<small {% if day < today %}class="late"{% endif %}>{{ day|date:"j E" }} · {% if day < today %}не отмечено{% elif day == b.due %}ближайший{% else %}прогноз{% endif %}</small></div><b>{{ amount|rub }}</b></a>
 {% endif %}{% empty %}<small>На этот месяц записей нет.</small>{% endfor %}
-{% if paid %}<details><summary>Оплачено · {{ paid|length }}</summary>{% for p in paid %}<a class="line" href="/bills/{{ p.bill_id }}/"><div>{{ p.bill.name }}<small>{{ p.day|date:"j E" }}{% if p.early %} · досрочно{% endif %}</small></div><b>{{ p.amount|rub }}</b></a>{% endfor %}</details>{% endif %}</section>
+{% if paid %}<details><summary>Оплачено · {{ paid|length }}</summary>{% for p in paid %}<a class="line" href="/bills/{{ p.bill_id }}/"><div>{{ p.before.name|default:"Оплата" }}<small>{{ p.recorded_scope }} · {{ p.day|date:"j E" }}{% if p.early %} · досрочно{% endif %}</small></div><b>{{ p.amount|rub }}</b></a>{% endfor %}</details>{% endif %}</section>
 <section><details><summary>За {{ start|date:"Y" }} год</summary>
 <div class="duo"><div><small>Осталось по плану</small><b>{{ year_plan|rub }}</b></div><div><small>Оплачено</small><b>{{ year_paid|rub }}</b></div></div>
+{% if unknown_year %}<p>Раздел не подтверждён · в сумме за год {{ unknown_year|rub }}</p>{% endif %}
 <p class="foot">Слева план, справа оплаты по фактической дате. Задачи в суммы не входят.</p>
 {% for m in year %}<a class="months" href="?scope={{ scope }}&month={{ m.day|date:'Y-m' }}" {% if m.day == start %}aria-current="date"{% endif %}><span>{{ m.day|date:"M"|capfirst }}</span>{{ m.planned|rub }}{{ m.paid|rub }}</a>{% endfor %}</details></section>
 <section><h2>Открытые обязательства</h2>

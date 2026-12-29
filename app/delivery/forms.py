@@ -1,7 +1,7 @@
 import re
 from datetime import time
 from decimal import Decimal
-from .periods import interval_minutes
+from .periods import interval_minutes, today
 from django import forms
 from .models import Shift, Defaults, Payment, Scenario
 from .records import RecordForm
@@ -55,7 +55,16 @@ class TermsForm(RecordForm):
         return data
 
 
-class ShiftForm(TermsForm):
+class ActualDate:
+    def clean_day(self):
+        day = self.cleaned_data["day"]
+        if day > today():
+            raise forms.ValidationError("Дата в будущем. Для плана используйте календарь целей.")
+        return day
+
+
+class ShiftForm(ActualDate, TermsForm):
+    no_bonus = forms.BooleanField(required=False, label="Без бонуса")
     extra_fields = ("extra_times",)
     zero_costs = forms.BooleanField(required=False, label="Пустые расходы и вывод без ставки считать нулевыми")
     sections = [("Бонусы и расходы", "bonus pending extra withdrawal zero_costs"),
@@ -89,6 +98,11 @@ class ShiftForm(TermsForm):
 
     def clean(self):
         data = super().clean()
+        if data.get("no_bonus"):
+            if data.get("bonus"):
+                self.add_error("bonus", "Снимите отметку «Без бонуса» или очистите сумму бонуса.")
+            else:
+                data["bonus"] = Decimal(0)
         if data.get("zero_costs"):
             if data.get("extra") is None:
                 data["extra"] = Decimal(0)
@@ -116,7 +130,7 @@ class ShiftForm(TermsForm):
         return data
 
 
-class PaymentForm(RecordForm):
+class PaymentForm(ActualDate, RecordForm):
     sections = [("", "day kind amount comment")]
 
     class Meta:
