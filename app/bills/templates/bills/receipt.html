@@ -1,0 +1,18 @@
+{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% block ledger %}
+<a href="{{ back }}">‹ К оплате</a>
+<h1>Выбрать чек</h1>
+<p>{{ p.before.name|default:"Оплата" }} · {{ p.day|date:"d.m.Y" }} · {{ p.amount|rub }}</p>
+<form method="get" class="barrow"><input style="flex:1;min-width:9em" name="q" value="{{ query }}" type="search" maxlength="220" aria-label="Поиск по названию" placeholder="Название файла"><button>Найти</button></form>
+<section><form method="post">{% csrf_token %}
+<input type="hidden" name="revision" value="{{ p.revision }}">
+{% for doc in page %}
+<div class="line"><div><b>{{ doc.name }}</b><small>{{ doc.folder|default:"Хранилище" }} · {{ doc.created|date:"d.m.Y" }} · {{ doc.blob.size|filesizeformat }}</small>
+<a href="/files/{{ doc.pk }}/download/" download>Скачать</a></div>
+<button class="secondary" style="width:auto" name="document" value="{{ doc.pk }}" aria-label="Выбрать {{ doc.name }}">Выбрать</button></div>
+{% empty %}<p>Файлы не найдены.</p><a href="/files/">Перейти в хранилище</a>{% endfor %}
+</form></section>
+<div class="barrow">
+{% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">‹ Назад</a>{% endif %}
+{% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Дальше ›</a>{% endif %}
+</div>{% endblock %}

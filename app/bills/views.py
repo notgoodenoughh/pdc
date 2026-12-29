@@ -1,5 +1,8 @@
 from datetime import date, timedelta
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.views.decorators.http import require_http_methods
+from drive.models import Document
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -93,7 +96,7 @@ def detail(request, pk):
     rows = schedule(b)
     return render(request, "bills/detail.html", dict(
         b=b, rows=rows, interest=sum(r.interest for r in rows), total=sum(r.amount for r in rows),
-        last=rows[-1] if rows else None, payments=b.payments.all()))
+        last=rows[-1] if rows else None, payments=b.payments.select_related("receipt")))
 
 
 def compare(request, pk, payment_id):
@@ -187,11 +190,46 @@ def undo(request, pk):
     return redirect("bills:detail", pk=pk)
 
 
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def receipt(request, pk, payment_id):
+    p = get_object_or_404(Payment.objects.select_related("receipt"), pk=payment_id, bill_id=pk)
+    back = f"/bills/{pk}/#payment-{p.pk}"
+    if request.method == "POST":
+        selected = request.POST.get("document", "")
+        if selected == "detach":
+            doc = None
+        elif selected.isascii() and selected.isdigit() and len(selected) <= 18:
+            doc = get_object_or_404(Document, pk=int(selected))
+        else:
+            return HttpResponse("Выберите файл", status=400)
+        if p.receipt_id == (doc.pk if doc else None):
+            return redirect(back)
+        if (str(p.revision) != request.POST.get("revision")
+                or (doc and (p.reversed_at or p.receipt_id))):
+            return conflict()
+        p.receipt = doc
+        p.revision += 1
+        p.save(update_fields=["receipt", "revision", "updated"])
+        return redirect(back)
+    if p.receipt_id or p.reversed_at:
+        return redirect(back)
+    query = request.GET.get("q", "").strip()[:220]
+    documents = Document.objects.select_related("folder", "blob")
+    if query:
+        documents = [doc for doc in documents if query.casefold() in doc.name.casefold()]
+    page = Paginator(documents, 20).get_page(request.GET.get("page"))
+    return render(request, "bills/receipt.html", dict(p=p, back=back, page=page, query=query))
+
+
+@transaction.atomic
 def export(request):
     data = {}
     for model in (Bill, Payment, BalanceReading):
         fields = [f.attname for f in model._meta.fields if f.name != "token"]
         data[model._meta.model_name] = list(model.objects.values(*fields))
+    data["receipts"] = list(Document.objects.filter(receipt_payments__isnull=False).distinct().values(
+        "id", "name", "folder_id", "blob_id", "blob__digest", "blob__size"))
     response = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "indent": 2})
     response["Content-Disposition"] = 'attachment; filename="obligations.json"'
     return response

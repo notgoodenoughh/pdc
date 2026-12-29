@@ -10,5 +10,6 @@ urlpatterns = [
     path("<int:pk>/pay/", views.pay, name="pay"),
     path("<int:pk>/undo/", views.undo, name="undo"),
     path("<int:pk>/compare/<int:payment_id>/", views.compare, name="compare"),
+    path("<int:pk>/receipt/<int:payment_id>/", views.receipt, name="receipt"),
     path("export/", views.export, name="export"),
 ]

@@ -11,8 +11,16 @@
 <details><summary>График платежей</summary>
 {% for r in rows %}<div class="line"><div><b>{{ r.due|date:"d.m.Y" }}</b><small>Долг {{ r.principal|rub }}</small><small>Проценты {{ r.interest|rub }}</small></div><div><b>{{ r.amount|rub }}</b><small>Остаток</small>{{ r.remaining|rub }}</div></div>{% endfor %}</details></section>{% endif %}
 {% if payments %}<section><h2>История оплат</h2>{% for p in payments %}
-<div class="line"><div>{{ p.before.name|default:"Оплата" }}<small>{{ p.recorded_scope }}</small>{{ p.day|date:"d.m.Y" }}<small>{% if p.early %}Досрочно{% else %}По плану{% endif %}{% if p.reversed_at %} · отменено{% endif %}</small></div>
+<div class="line" id="payment-{{ p.pk }}"><div>{{ p.before.name|default:"Оплата" }}<small>{{ p.recorded_scope }}</small>{{ p.day|date:"d.m.Y" }}<small>{% if p.early %}Досрочно{% else %}По плану{% endif %}{% if p.reversed_at %} · отменено{% endif %}</small></div>
 <div>{{ p.amount|rub }}{% if p.after.balance != None %}<small>Остаток <span class="money">{{ p.after.balance }} ₽</span></small>{% endif %}</div></div>
+{% if p.receipt_id %}
+<details><summary>Чек · {{ p.receipt.name }}</summary>
+<a href="/files/{{ p.receipt_id }}/download/" download>Скачать чек</a>
+<a href="/files/{{ p.receipt_id }}/">Открыть карточку файла</a>
+<form action="/bills/{{ b.pk }}/receipt/{{ p.pk }}/" method="post">{% csrf_token %}
+<input type="hidden" name="revision" value="{{ p.revision }}"><button class="secondary" name="document" value="detach">Отвязать без удаления</button></form>
+</details>
+{% elif not p.reversed_at %}<a href="/bills/{{ b.pk }}/receipt/{{ p.pk }}/">Прикрепить чек</a>{% endif %}
 {% if p.early and not p.reversed_at %}<a href="/bills/{{ b.pk }}/compare/{{ p.pk }}/">До и после взноса →</a>{% endif %}
 {% if not p.reversed_at and p.after.revision == b.revision %}<details><summary>Отменить запись</summary><form method="post" action="/bills/{{ b.pk }}/undo/">{% csrf_token %}<input type="hidden" name="payment" value="{{ p.pk }}"><button class="secondary">Вернуть прежний план</button></form></details>{% endif %}
 {% endfor %}</section>{% endif %}

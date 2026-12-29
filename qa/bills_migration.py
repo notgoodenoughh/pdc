@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as temp:
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor
     from pdc import restore, snapshot
+    from uuid import uuid4
+    from drive.views import receive
     from bills.models import BalanceReading, Payment
 
     old = ("bills", "0001_initial")
@@ -35,7 +37,10 @@ with tempfile.TemporaryDirectory() as temp:
         call_command("migrate", verbosity=0)
     payment = Payment.objects.get()
     assert payment.recorded_scope == "Раздел не подтверждён"
-    assert not BalanceReading.objects.exists()
+    assert not BalanceReading.objects.exists() and payment.receipt_id is None
+    document = receive(uuid4(), "Чек.pdf", None, 4, 0, b"data")
+    payment.receipt = document
+    payment.save()
     BalanceReading.objects.create(bill=payment.bill, revision=2, day="2026-02-10",
                                   name="Пример", scope="me", balance=40000)
     connection.close()
@@ -49,4 +54,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert db.execute("SELECT amount FROM bills_payment").fetchone() == (5000,)
     with closing(sqlite3.connect(root / "recovered/db")) as db:
         assert db.execute("SELECT balance FROM bills_balancereading").fetchone() == (40000,)
+        assert db.execute("SELECT d.name FROM bills_payment p JOIN drive_document d "
+                          "ON d.id=p.receipt_id").fetchone() == ("Чек.pdf",)
+        assert (root / "recovered/objects" / document.blob.digest).read_bytes() == b"data"
     print("PASS bills migration, repeat, pre-migration rollback and new snapshot")

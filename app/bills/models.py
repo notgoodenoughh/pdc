@@ -36,6 +36,8 @@ class Payment(Record):
     before = models.JSONField()
     after = models.JSONField()
     reversed_at = models.DateTimeField(null=True)
+    receipt = models.ForeignKey("drive.Document", null=True, blank=True,
+                                on_delete=models.PROTECT, related_name="receipt_payments")
 
     @property
     def recorded_scope(self):

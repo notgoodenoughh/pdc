@@ -174,3 +174,48 @@ class DebtTests(TestCase):
         self.assertEqual(self.report("ip")["paid"], 0)
         self.assertIsNone(self.report("ip")["change"])
         self.assertEqual(len(self.client.get("/bills/export/").json()["balancereading"]), 2)
+
+
+class ReceiptTests(TestCase):
+    def test_receipt_identity_and_access(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from django.test import Client
+        from drive.models import Folder, Blob
+        from drive.views import receive
+        with TemporaryDirectory() as tmp, self.settings(DATA=Path(tmp)):
+            doc = receive(uuid4(), "Чек.pdf", None, 5, 0, b"Hello")
+            b = Bill.objects.create(kind="once", name="Разовый", amount=1000, due="2026-01-01", anchor=1)
+            p = Payment.objects.create(bill=b, amount=1000, day="2026-01-01", before={}, after={})
+            path = f"/bills/{b.pk}/receipt/{p.pk}/"
+            download = f"/files/{doc.pk}/download/"
+            data = dict(document=doc.pk, revision=0)
+            for url in (path, download, "/bills/export/", "/bills/trend/"):
+                self.assertEqual(self.client.get(url).status_code, 302)
+            self.assertEqual(self.client.post(path, data).status_code, 302)
+            owner = User.objects.create_user("owner")
+            protected = Client(enforce_csrf_checks=True)
+            protected.force_login(owner)
+            self.assertEqual(protected.post(path, data).status_code, 403)
+            self.client.force_login(owner)
+            self.assertContains(self.client.get(path, {"q": "чек"}), doc.name)
+            for _ in range(2):
+                self.assertEqual(self.client.post(path, data).status_code, 302)
+            folder = Folder.objects.create(name="Архив")
+            edit = f"/files/{doc.pk}/"
+            self.assertEqual(self.client.post(edit, dict(name="Другой.pdf", folder=folder.pk,
+                                                         token=doc.token, revision=0)).status_code, 302)
+            self.assertContains(self.client.get(edit), f"#payment-{p.pk}")
+            self.assertContains(self.client.get(f"/bills/{b.pk}/"), "Другой.pdf")
+            exported = self.client.get("/bills/export/").json()
+            self.assertEqual(exported["payment"][0]["receipt_id"], doc.pk)
+            self.assertEqual(exported["receipts"][0]["folder_id"], folder.pk)
+            self.assertEqual(Blob.objects.count(), 1)
+            self.assertEqual(Payment.objects.count(), 1)
+            for _ in range(2):
+                self.assertEqual(self.client.post(path, dict(document="detach", revision=1)).status_code, 302)
+            self.assertEqual(self.client.post(path, data).status_code, 409)
+            self.assertIsNone(Payment.objects.get().receipt_id)
+            response = self.client.get(download)
+            self.assertEqual(b"".join(response.streaming_content), b"Hello")
+            response.close()
