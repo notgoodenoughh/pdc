@@ -39,6 +39,10 @@ await page.click('button')
 await page.waitForSelector('.desk .notes')
 }
 await enter()
+if(process.argv.includes('--speech')){
+  execFileSync(py,['ops/speech_assets.py',root])
+  return require('./speech.cjs')(page,url,iphone)
+}
 if(process.argv.includes('--latency')){
   await page.route('**/delivery/**',async route=>{
     await new Promise(resolve=>setTimeout(resolve,300))

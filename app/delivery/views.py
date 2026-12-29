@@ -237,6 +237,14 @@ def plan(request, pk=None):
         source = get_object_or_404(Scenario, pk=request.GET["copy"])
         initial.update({k: getattr(source, k) for k in ScenarioForm.Meta.fields})
         initial["name"] = ("Копия · " + source.name)[:80]
+    if not pk and request.method == "GET" and request.GET.get("draft"):
+        cmd = request.session.get("input_draft", {})
+        if (cmd.get("action") != "scenario" or cmd.get("nonce") != request.GET["draft"]
+                or cmd.get("owner") != request.user.pk or cmd["ambiguities"]):
+            raise Http404
+        initial.update({k:v for k,v in cmd["parameters"].items() if k in ScenarioForm.Meta.fields})
+        if "amount" in initial and "basis" not in cmd["parameters"]:
+            initial["basis"] = ""
     form = ScenarioForm(request.POST if request.method == "POST" else None, instance=instance, initial=initial)
     return editor(request, form, "Сценарий", lambda _: url("plans"), url("plans"),
                   intro=" ".join(coverage), scenario_help=True)

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Голосовой ввод{% endblock %}
+{% block content %}
+<style>
+.voice{max-width:34rem;margin:1rem auto;display:grid;gap:14px}
+.voice section{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.voice textarea{width:100%;font:inherit;resize:vertical;min-height:8rem}
+.voice .buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.voice button{min-height:44px;flex:auto;width:auto}
+.voice #summary{white-space:pre-line;overflow-wrap:anywhere;line-height:1.75}
+.voice small{color:var(--muted)}
+</style>
+<div class="voice">
+<h1>Голосовой ввод</h1>
+<section id="speech" data-event="{{ event }}">
+{% csrf_token %}
+<div class="buttons"><button id="mic" type="button">Начать запись</button>
+<button id="stopVoice" type="button" class="plain" hidden>Отменить</button></div>
+<small role="status" id="speechState">До 60 секунд · первая загрузка около 35 МБ</small>
+<label>Команда
+<textarea id="transcript" maxlength="1200" placeholder="Вчера заработал 2400 рублей после удержаний, проехал 100 км"></textarea></label>
+<button id="parseVoice" type="button">Проверить</button>
+<details><summary>Примеры</summary>
+<p>Сегодня с 18:00 до 22:00, итог Яндекс Про 2500, без бонусов, расходы 100 рублей.</p>
+<p>Сравни смены за неделю.</p><p>Что если бензин по 65 рублей, пробег 90 км?</p></details>
+</section>
+<section hidden id="review"><h2 id="reviewTitle">Черновик смены</h2>
+<p id="summary"></p>
+<div class="buttons"><button id="saveVoice" type="button">Подтвердить смену</button>
+<a id="voiceLink" hidden>Открыть</a>
+<button class="plain" id="cancelVoice" type="button">Отменить</button></div></section>
+<a href="/delivery/new/">Заполнить смену вручную</a>
+</div>
+<script defer src="/voice/assets/c2e03f26/voice.js"></script>
+{% endblock %}

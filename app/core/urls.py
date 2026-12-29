@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.urls import include, path
 
-from . import views, sync, extra, assets
+from . import views, sync, extra, assets, voice
 
 def module_routes(modules):
     return [path(prefix + "/", include((package + ".urls", prefix)))
@@ -9,6 +9,9 @@ def module_routes(modules):
 
 
 urlpatterns = [
+    path("voice/", voice.page),
+    path("voice/command/", voice.command),
+    path("voice/assets/<str:version>/<str:name>", voice.asset),
     path("apple-touch-icon.png", assets.icon, {"size": 180}),
     path("apple-touch-icon-precomposed.png", assets.icon, {"size": 180}),
     path("favicon.ico", assets.icon, {"size": 32}),

@@ -38,7 +38,7 @@ def pack(entries):
             if path.is_symlink() or not path.is_file():
                 raise ValueError(path)
             raw = path.read_bytes()
-            if path.suffix not in (".whl", ".key", ".pem", ".png"):
+            if path.suffix not in (".whl", ".key", ".pem", ".png", ".gz", ".wasm"):
                 raw = raw.replace(b"\r\n", b"\n")
             info = tarfile.TarInfo(dest)
             info.size, info.mode = len(raw), 0o600

@@ -47,6 +47,29 @@ def api(method, **params):
         conn.close()
 
 
+def download(file_id):
+    import re
+    from core.media_voice import MAX_BYTES
+    info = api("getFile", file_id=file_id)
+    path = info.get("file_path", "")
+    if (info.get("file_size",0)>MAX_BYTES or ".." in path or
+            not re.fullmatch(r"[a-zA-Z0-9_/-]+[.][a-zA-Z0-9]+",path)):
+        raise ValueError
+    token = (ROOT / "telegram.token").read_text().strip()
+    conn = http.client.HTTPSConnection("api.telegram.org", timeout=20)
+    try:
+        conn.request("GET", "/file/bot"+token+"/"+path)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise Failure("media")
+        data = response.read(MAX_BYTES+1)
+        if len(data)>MAX_BYTES:
+            raise ValueError
+        return data
+    finally:
+        conn.close()
+
+
 def pair():
     if read(BASE / "state.json").get("owner"):
         print("Уже привязан. Замена через эту команду запрещена.")
@@ -68,7 +91,7 @@ def handle(update, state, now):
     uid = sender.get("id")
     if (type(uid) is not int or uid <= 0 or sender.get("is_bot") is not False
             or chat.get("type") != "private" or uid != chat.get("id")
-            or "forward_origin" in msg or "via_bot" in msg):
+            or "via_bot" in msg or ("forward_origin" in msg and not state.get("owner"))):
         return
     text = msg.get("text", "")
     if not state.get("owner"):
@@ -80,6 +103,10 @@ def handle(update, state, now):
         return
     if uid != state["owner"] or msg.get("message_id", 0) <= state["bound"]:
         return
+    from desk.voice import process
+    reply = process(msg, state, now, download)
+    if reply is not None:
+        return reply
     if not text or text.lstrip().startswith("/"):
         return "Принимаю обычный текст. Для файлов используйте PDC."
     if accept_text(update, uid):
@@ -122,15 +149,24 @@ def cycle(state):
         time.sleep(60)
         return
     offset = state.get("offset", 0) if time.time()-state.get("last", 0) < 6*86400 else 0
-    updates = api("getUpdates", offset=offset, allowed_updates=["message"], limit=30, timeout=25)
+    if state.get("command",{}).get("received",time.time()) < time.time()-900:
+        state.pop("command")
+        store(BASE / "state.json",state)
+    updates = api("getUpdates", offset=offset, allowed_updates=["message"], limit=5, timeout=25)
     for update in updates:
+        if update["update_id"] < offset:
+            continue
         reply = handle(update, state, time.time())
         state.update(offset=update["update_id"]+1, last=time.time())
         store(BASE / "state.json", state)
         if state.get("owner"):
             (BASE / "pair.json").unlink(missing_ok=True)
         if reply:
-            api("sendMessage", chat_id=state["owner"], text=reply)
+            sent = api("sendMessage", chat_id=state["owner"], text=reply)
+            cmd = state.get("command")
+            if cmd and "/cancel_"+cmd["nonce"] in reply:
+                cmd["reply"] = sent["message_id"]
+                store(BASE / "state.json", state)
     if state.get("owner"):
         remind(state, now())
         status("connected")

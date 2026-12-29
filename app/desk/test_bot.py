@@ -32,6 +32,15 @@ class BotTests(TestCase):
         return {"update_id":number, "message":{"from":{"id":uid, "is_bot":False},
             "chat":{"id":uid, "type":kind}, "text":text, "message_id":number, **kw}}
 
+    @patch.object(bot, "download")
+    def test_access_before_media(self, download):
+        state = {"owner":7,"bound":1}
+        for msg in [self.message("", number=2, uid=9, voice={"file_id":"x"}),
+                    self.message("", number=3, kind="group", video_note={"file_id":"x"}),
+                    self.message("", number=4, audio={"file_id":"x","duration":61})]:
+            bot.handle(msg,state,500)
+        download.assert_not_called()
+
     def test_pair(self):
         for msg in [self.message("/start abc", kind="group"), self.message("/start ab"),
                     self.message("/start abc", forward_origin={}), self.message("/start я")]:
