@@ -50,6 +50,10 @@ class HistoryTests(TestCase):
         p.save()
         self.assertContains(self.paid(), "Раздел не подтверждён")
         self.assertEqual(self.paid().context["unknown_month"], 1000)
+        self.assertEqual(self.paid().context["unknown_year"], 1000)
+        exported = self.client.get("/bills/export/").json()["payment"][0]
+        self.assertEqual(exported["recorded_scope"], "Раздел не подтверждён")
+        self.assertIsNone(exported["recorded_name"])
         self.assertEqual(self.paid().context["paid_total"], 1000)
         for scope in ("me", "ip"):
             self.assertEqual(self.paid(scope).context["year_paid"], 0)

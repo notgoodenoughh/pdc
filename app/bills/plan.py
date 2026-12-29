@@ -91,7 +91,7 @@ def debt_changes(loans, start, end, scope):
                                         section, payment.before.get("name")))
             if payment.day > start and (not scope or section == scope):
                 paid += payment.amount
-                if not section:
+                if section not in ("me", "ip"):
                     unknown += payment.amount
 
         def latest(day):

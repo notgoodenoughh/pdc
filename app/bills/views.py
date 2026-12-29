@@ -11,7 +11,7 @@ from core.dates import today
 from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
-from .models import Bill, Payment, BalanceReading
+from .models import Bill, Payment, BalanceReading, scope_label
 from .plan import schedule, events, month, previous_plan, debt_changes
 
 
@@ -55,16 +55,18 @@ def home(request):
     payments = Payment.objects.filter(reversed_at=None, day__year=start.year)
     if scope:
         payments = payments.filter(before__scope=scope)
-    unclassified = payments.filter(before__scope__isnull=True) if not scope else payments.none()
-    for when, amount in payments.values_list("day", "amount"):
+    unknown_year = 0
+    for when, amount, section in payments.values_list("day", "amount", "before__scope"):
         year[when.month - 1]["paid"] += amount
+        if section not in ("me", "ip"):
+            unknown_year += amount
     paid = payments.filter(day__gte=start, day__lt=month(start, 1, 1)).select_related("bill").order_by("-day", "-pk")
     return render(request, "bills/home.html", dict(
         kinds=Bill._meta.get_field("kind").choices, bills=bills, closed=all_bills.filter(closed=True),
         debt=sum(b.balance for b in bills if b.kind == "loan"), today=day, scope=scope,
         calendar=calendar, paid=paid, paid_total=sum(p.amount for p in paid),
-        unknown_month=sum(p.amount for p in paid if not p.before.get("scope")),
-        unknown_year=sum(unclassified.values_list("amount", flat=True)),
+        unknown_month=sum(p.amount for p in paid if p.before.get("scope") not in ("me", "ip")),
+        unknown_year=unknown_year,
         year=year, year_plan=sum(m["planned"] for m in year), year_paid=sum(m["paid"] for m in year),
         plan_total=year[start.month - 1]["planned"], start=start,
         prev=month(start, -1, 1), following=month(start, 1, 1)))
@@ -228,6 +230,10 @@ def export(request):
     for model in (Bill, Payment, BalanceReading):
         fields = [f.attname for f in model._meta.fields if f.name != "token"]
         data[model._meta.model_name] = list(model.objects.values(*fields))
+    for row in data["payment"]:
+        before = row["before"]
+        row["recorded_name"] = before.get("name")
+        row["recorded_scope"] = scope_label(before)
     data["receipts"] = list(Document.objects.filter(receipt_payments__isnull=False).distinct().values(
         "id", "name", "folder_id", "blob_id", "blob__digest", "blob__size"))
     response = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "indent": 2})

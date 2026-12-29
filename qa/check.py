@@ -35,14 +35,17 @@ def main():
             env.setdefault("NODE_PATH", str(modules))
         for command in steps:
             label = " ".join(command[1:])
-            print("▶", label, flush=True)
+            print(">", label, flush=True)
             try:
                 if subprocess.run(command, cwd=root, env=env).returncode:
                     failures.append(label)
             except OSError as exc:
                 print(exc)
                 failures.append(label)
-    print("С ошибками", failures) if failures else print("Пройдено проверок", len(steps))
+    if failures:
+        print("С ошибками", failures)
+    else:
+        print("Пройдено проверок", len(steps))
     return bool(failures)
 
 

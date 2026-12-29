@@ -27,6 +27,10 @@ class Bill(Record):
         ordering = ["due", "pk"]
 
 
+def scope_label(before):
+    return {"ip": "ИП", "me": "Личные"}.get(before.get("scope"), "Раздел не подтверждён")
+
+
 class Payment(Record):
     bill = models.ForeignKey(Bill, on_delete=models.PROTECT, related_name="payments")
     day = models.DateField("Дата оплаты")
@@ -41,7 +45,7 @@ class Payment(Record):
 
     @property
     def recorded_scope(self):
-        return {"ip": "ИП", "me": "Личные"}.get(self.before.get("scope"), "Раздел не подтверждён")
+        return scope_label(self.before)
 
     class Meta:
         ordering = ["-pk"]
