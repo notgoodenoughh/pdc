@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDC · Варианты навигации</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9eeeb;color:#172626;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;--green:#00695c;--muted:#58666c;--line:#dde3df}
+main{width:min(1190px,100%);margin:auto;padding:28px 20px 34px}h1{font-size:26px;letter-spacing:-.7px;margin:0}h2{font-size:18px;margin:0;font-weight:650;letter-spacing:-.3px}.intro{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.intro small{font-size:14px;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.name{display:flex;gap:10px;align-items:center;margin-bottom:13px}.name b{background:#d3e2da;color:#12534a;font-size:15px;display:grid;place-items:center;width:30px;height:30px;border-radius:10px}
+.phone{height:668px;border-radius:27px;background:#f4f5f2;padding:18px 16px 0;position:relative;overflow:hidden;border:1px solid #ccd5d0;box-shadow:0 6px 18px #12281c0a;container-type:inline-size}
+.row,header,footer,.title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:27px}.brand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:750}.tools{display:flex;align-items:center;gap:16px;color:#51616b;font-size:14px}
+svg{display:block;width:21px;height:21px;flex:none}.title{margin:22px 0 16px;min-height:44px}.title b{font-size:21px;letter-spacing:-.65px}.add,.submit{color:white;background:var(--green);font-weight:550;border-radius:12px;padding:12px 14px;font-size:15px}
+button{border:0;background:none;color:inherit;cursor:pointer;font:inherit;min-height:44px;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #cd8125;outline-offset:1px}button:hover{color:var(--green)}button:active{transform:scale(.97)}
+.switch{display:grid;grid-template-columns:1fr .85fr 1.28fr 1.35fr;padding:4px;border-radius:15px;background:#e1e7e3;gap:1px;margin-bottom:17px}
+.switch button{font-weight:560;font-size:clamp(11px,3.98cqw,14px);border-radius:11px;color:#435653}
+.switch [aria-selected=true]{background:white;box-shadow:0 1px 5px #1e3e3524;color:#005e50;font-weight:700}
+.card{background:white;border:1px solid var(--line);border-radius:19px;padding:18px 16px;margin:0 0 13px}.card h3{margin:0 0 4px;font-size:18px}.card small{color:var(--muted);font-size:13px}.big{font-size:23px;margin-top:18px;letter-spacing:-.4px;font-weight:700}.big span{font-size:15px;color:var(--green)}
+.track{background:#e2e8e4;height:7px;border-radius:10px;margin:10px 0 9px}.track:before{display:block;width:23.5%;background:#229879;height:100%;border-radius:inherit;content:""}
+.action{color:var(--green);font-size:14px;font-weight:600}.input{display:flex;gap:8px;margin-top:18px;font-size:14px}.input div{border:1px solid #b5c5c1;color:#667371;flex:1;padding:12px 9px;border-radius:10px}.split{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e3e7e4;padding-top:14px;margin-top:16px;gap:8px}
+.split div+div{padding-left:12px;border-left:1px solid var(--line)}.split b{display:block;font-size:20px;margin-top:4px}
+.card .last,.line{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+footer{position:absolute;background:white;left:0;right:0;bottom:0;border-top:1px solid var(--line);padding:11px 6px 13px;color:#596974;font-size:12px;gap:0}footer>span{display:grid;justify-items:center;gap:4px;flex:1}footer .current{color:var(--green);font-weight:650}footer .plus{border-radius:50%;background:#105e56;width:38px;height:38px;color:white;font-size:26px;display:grid;place-items:center}
+.dock{position:absolute;left:12px;right:12px;bottom:80px;display:grid;grid-template-columns:1fr .85fr 1.26fr 1.27fr;border:1px solid #d5ded7;background:#fff;box-shadow:0 5px 16px #163c2f12;border-radius:19px;padding:5px}
+.dock button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-size:clamp(11px,3.72cqw,13px);font-weight:550;color:var(--muted);min-height:54px;border-radius:14px}.dock [aria-selected=true]{background:#e2f1e9;color:#005c50;font-weight:700}
+.picker{border-radius:14px;background:#e3ede8;color:var(--green);font-weight:650;padding:0 12px;display:flex;gap:9px;justify-content:space-between;align-items:center;width:100%;font-size:16px;margin:0 0 16px}
+.cover{position:absolute;inset:0;background:#0d25253d;display:flex;flex-direction:column;justify-content:flex-end;z-index:5}
+[hidden]{display:none!important}.sheet{background:white;border-radius:24px 24px 0 0;padding:12px 18px 18px;box-shadow:0 -4px 20px #0001}
+.sheet:before{content:"";display:block;width:38px;height:4px;border-radius:5px;margin:0 auto 6px;background:#d7e1dc}
+.sheet button{display:flex;align-items:center;gap:13px;width:100%;font-size:16px;padding:0 12px;border-radius:13px;min-height:51px;text-align:left}.sheet button[aria-selected=true]{background:#e5f3ed;color:var(--green);font-weight:650}
+.sheet button[aria-selected=true]:after{content:"✓";margin-left:auto;font-size:20px}.sheet .close{min-width:44px;width:44px;min-height:44px;justify-content:center;font-size:24px}
+.desc{font-size:15px;line-height:1.45;color:#455953;margin:15px 3px 0}
+@media(max-width:970px){.board{grid-template-columns:1fr;gap:28px}main{max-width:435px;padding:22px 12px}.intro{margin-bottom:20px}.phone{height:670px}}
+@container(max-width:290px){.title b{font-size:18px}.add,.submit{padding:10px 8px;font-size:14px}.input div{font-size:12px}.tools{gap:9px}.card{padding:15px 12px}}
+</style></head>
+<body><main><div class="intro"><h1>Навигация в доставке</h1><small>Нажимайте на разделы · Пример без подключения к PDC</small></div>
+<div class="board"></div></main>
+<script>
+const paths={
+  Смены:'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2M7 3v4m10-4v4M3 10h18M7 15h3m4 0h3',
+  Цели:'M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4M12 12l8-8m-4 0v4h4',
+  Сценарии:'M4 20v-6m6 6V7m6 13V10m5 10V4',
+  Параметры:'M3 6h7m4 0h7M3 17h12m4 0h2M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  srv:'M3 4h18v6H3zM3 14h18v6H3zM6 7h3m-3 10h3',
+  Сегодня:'M3 11l9-8 9 8v10h-6v-8H9v8H3z',
+  Доставка:'M4 17H2V5h12v12H8M14 9h4l4 5v3h-2m-4 0h-2M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0m12 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  Файлы:'M2 6h7l3 3h10v11H2z',
+  Ещё:'M4 12h.2M12 12h.2M20 12h.2',
+  down:'M6 9l6 6 6-6'
+}
+function svg(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'}
+const names=['Смены','Цели','Сценарии','Параметры']
+const captions=[['А','Сегменты сверху','Коснитесь вкладки или смахните вбок по карточке.'],['Б','Панель снизу','Разделы всегда над основным меню. Удобно одной рукой.'],['В','Выбор из списка','Больше места для данных. Нажмите на название, затем выберите раздел.']]
+const goal='<div class="card"><div class="row"><h3>Яндекс Про</h3><span class="action">Изменить</span></div><small>27 дек. – 1 янв.</small><div class="row big">27 из 115 <span>23%</span></div><div class="track"></div><div class="row"><small>Вручения · 29.12</small><small>Бонус 14 000 ₽</small></div><div class="input"><div>Всего вручений</div><span class="submit">Обновить</span></div><div class="split"><div><small>Осталось</small><b>88</b></div><div><small>За выход · 4 дня</small><b>22</b></div></div><div class="last row action">План и прогноз <span>＋</span></div></div>'
+const lines=[
+  [['За декабрь','18 260 ₽'],['За час','482 ₽'],['Время','37 ч 53 мин'],['Смен','10']],
+  [],
+  [['Дней в неделю','3'],['Смен','12'],['За выход','1 690 ₽'],['За месяц','20 280 ₽']],
+  [['Расход','11 л/100 км'],['Топливо','60 ₽/л'],['Износ','3 ₽/км'],['Комиссия вывода','1%']]
+]
+for(const [i,[letter,title,desc]] of captions.entries()){
+  const menu='<div role="tablist" aria-label="Разделы доставки" class="'+['switch','dock','list'][i]+'">'+names.map((n,k)=>'<button role="tab" data-tab="'+k+'">'+(i?svg(n):'')+n+'</button>').join('')+'</div>'
+  const el=document.createElement('article')
+  el.innerHTML='<div class="name"><b>'+letter+'</b><h2>'+title+'</h2></div><div class="phone"><header><span class="brand"><svg viewBox="0 0 32 32" style="width:25px;height:25px"><rect width="32" height="32" rx="10" fill="#115d57"/><path d="M8 23V10h11a5 5 0 010 10h-6v-5h6" fill="none" stroke="#dcffc2" stroke-width="3" stroke-linecap="round"/></svg>PDC</span><span class="tools">'+svg('srv')+svg('eye')+'Выйти ↗</span></header><div class="title"><b>Яндекс Доставка</b><span class="add">＋ Смена</span></div>'+(i===0?menu:i===2?'<button class="picker" aria-expanded="true"></button>':'')+'<div role="tabpanel" class="view"></div>'+(i===1?menu:'')+'<footer>'+['Сегодня','Доставка','+','Файлы','Ещё'].map(x=>x==='+'?'<i class="plus">+</i>':'<span class="'+(x==='Доставка'?'current':'')+'">'+svg(x)+x+'</span>').join('')+'</footer>'+(i===2?'<div class="cover"><div class="sheet"><div class="row"><h2>Разделы доставки</h2><button class="close" aria-label="Закрыть">×</button></div>'+menu+'</div></div>':'')+'</div><p class="desc">'+desc+'</p>'
+  document.querySelector('.board').append(el)
+  const view=el.querySelector('.view'),cover=el.querySelector('.cover'),picker=el.querySelector('.picker')
+  let selected=1
+  function show(k){
+    selected=k
+    el.querySelectorAll('[data-tab]').forEach((b,j)=>b.setAttribute('aria-selected',j===k))
+    view.innerHTML=k===1?goal:'<div class="card"><h3>'+['Смены','','Вечера и выходные','Новые смены'][k]+'</h3>'+lines[k].map(([label,val])=>'<div class="line">'+label+'<b>'+val+'</b></div>').join('')+'</div>'
+    if(picker)picker.innerHTML=names[k]+svg('down')
+  }
+  function open(on){cover.hidden=!on;picker.setAttribute('aria-expanded',on);if(!on)picker.focus({preventScroll:true})}
+  el.onclick=e=>{
+    const b=e.target.closest('[data-tab]')
+    if(b){show(+b.dataset.tab);if(cover)open(false)}
+    if(cover&&(e.target===cover||e.target.closest('.close')))open(false)
+    if(picker&&e.target.closest('.picker'))open(true)
+  }
+  el.onkeydown=e=>{
+    if(e.key==='Escape'&&cover)open(false)
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+    show((selected+(e.key==='ArrowRight'?1:3))%4)
+    el.querySelector('[aria-selected=true]').focus()
+  }
+  if(!i){let start;view.ontouchstart=e=>{start=e.touches[0]};view.ontouchend=e=>{
+    let dx=e.changedTouches[0].clientX-start.clientX
+    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-start.clientY))show(Math.min(3,Math.max(0,selected+(dx<0?1:-1))))
+  }}
+  show(1)
+}
+</script></body></html>
