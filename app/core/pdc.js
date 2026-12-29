@@ -682,3 +682,35 @@ for(const form of document.querySelectorAll('form[data-process]')){
     }catch{message.textContent='Обновите список для сверки.'}
   }
 }
+
+// При смене месяца меняется только календарь. Черновики не уходят в URL и кэш.
+const calendarPanel=$('#calendar')
+if(calendarPanel&&$('#schedule')){
+  calendarPanel.addEventListener('submit',async event=>{
+    const button=event.submitter
+    if(!button||button.name!=='browse')return
+    event.preventDefault()
+    const form=event.target
+    if(form.inert)return
+    const body=new FormData(form)
+    body.set('browse',button.value)
+    const notice=$('#calendarNotice')
+    notice.textContent=''
+    form.inert=true
+    form.setAttribute('aria-busy','true')
+    try{
+      const response=await request(form.action,{method:'POST',body,headers:{'X-PDC-Calendar':'1'}})
+      if(!response.ok)throw Error()
+      const doc=new DOMParser().parseFromString(await response.text(),'text/html')
+      const next=doc.querySelector('#schedule')
+      if(!next)throw Error()
+      form.replaceWith(next)
+      next.querySelector('[aria-label="'+button.getAttribute('aria-label')+'"]').focus({preventScroll:true})
+    }catch{
+      notice.textContent='Не удалось сменить месяц. Выбор остался на экране.'
+    }finally{
+      form.inert=false
+      form.removeAttribute('aria-busy')
+    }
+  })
+}

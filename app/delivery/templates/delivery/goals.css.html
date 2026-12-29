@@ -34,7 +34,10 @@
 .goalpage .goalHelp{border:0;margin:0;font-size:15px;max-width:100%}
 .goalpage .goalHelp p{color:var(--muted);text-wrap:pretty}
 .goalpage .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:8px 0 14px}
-#calendar a{min-width:44px;font-size:21px}
+#calendar .monthArrow{width:44px;min-height:44px;padding:0;background:transparent;color:var(--green);font-size:21px}
+#calendar .saveDays{width:100%;min-height:46px}
+#calendar .saveDays+small,#calendarNotice:not(:empty){display:block;text-align:center;margin-top:8px;font-size:14px}
+#calendar [aria-busy=true]{opacity:.65;pointer-events:none}
 .calendar label{position:relative;cursor:pointer}
 .calendar label input[type=checkbox]{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .calendar b{display:block;line-height:44px;border-radius:12px;font-weight:500}

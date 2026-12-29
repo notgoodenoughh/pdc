@@ -212,3 +212,51 @@ class Targets(TestCase):
         another.refresh_from_db()
         self.assertIsNone(another.confirmed)
         self.assertFalse(Shift.objects.exists())
+
+    def test_december_and_january_days_inclusive(self):
+        day = date(2026, 12, 29)
+        dates = [day + timedelta(days=n) for n in range(4)]
+        goal = Goal.objects.create(kind="offer", first=day-timedelta(days=1), last=dates[-1],
+                                   target=115, amount=14000, checked=day, confirmed=27)
+        dec = "/delivery/goals/?month=2026-12-01"
+        jan = "/delivery/goals/?month=2027-01-01"
+        response = self.client.post(dec, dict(token=uuid4(), revision=0, days=dates[:3], browse="2027-01-01"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Schedule.objects.exists())
+        response = self.client.post(jan, dict(token=uuid4(), revision=0, days=[dates[-1]],
+                                              pending=response.context["pending"], browse="2026-12-01"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["form"].cleaned_data["days"], [str(d) for d in dates[:3]])
+        data = dict(token=response.context["form"]["token"].value(), revision=0, days=dates[:3],
+                    pending=response.context["pending"])
+        self.assertEqual(self.client.post(dec, data).status_code, 302)
+        self.assertEqual(Schedule.objects.count(), 2)
+        stats = cards([goal], day)[0]
+        self.assertEqual(stats["dates"], dates)
+        self.assertEqual(stats["per"], 22)
+        Shift.objects.create(day=day, amount=1200)
+        self.assertEqual(cards([goal], day)[0]["dates"], dates[1:])
+        self.assertEqual(cards([goal], dates[-1])[0]["dates"], dates[-1:])
+
+    def test_today_is_not_closed_by_total(self):
+        self.offer.checked = self.day
+        self.offer.confirmed = 17
+        self.assertEqual(progress(self.offer, [], [self.day], self.day)["dates"], [self.day])
+        self.assertEqual(progress(self.offer, [self.shift()], [self.day], self.day)["dates"], [])
+
+    def test_concurrent_calendar_changes_do_not_partly_save(self):
+        import json
+        jan = Schedule.objects.create(month=date(2027,1,1), days=["2027-01-02"], revision=2)
+        payload = {"2027-01-01":dict(token=str(jan.token), revision=1, days=["2027-01-01"])}
+        url = "/delivery/goals/?month=2026-12-01"
+        data = dict(token=uuid4(), revision=0, days=["2026-12-30"], pending=json.dumps(payload))
+        self.assertEqual(self.client.post(url, data).status_code, 409)
+        self.assertEqual(Schedule.objects.count(), 1)
+        self.assertEqual(Schedule.objects.get().days, ["2027-01-02"])
+        payload["2027-01-01"].update(revision=2, days=["2026-12-31"])
+        self.assertEqual(self.client.post(url, dict(data,pending=json.dumps(payload))).status_code, 422)
+        self.assertEqual(Schedule.objects.count(), 1)
+        payload["2027-01-01"]["days"] = []
+        self.assertEqual(self.client.post(url, dict(data,pending=json.dumps(payload))).status_code, 302)
+        jan.refresh_from_db()
+        self.assertEqual(jan.days, [])

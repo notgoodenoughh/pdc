@@ -1,3 +1,4 @@
+import json
 from calendar import Calendar
 from datetime import date, timedelta
 
@@ -5,7 +6,7 @@ from django import forms
 from django.contrib import messages
 from django.db import DatabaseError, transaction
 from django.utils import timezone
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -107,6 +108,64 @@ class ScheduleForm(RecordForm):
         return sorted(set(self.cleaned_data["days"]))
 
 
+class ScheduleConflict(Exception):
+    pass
+
+
+def as_month(value):
+    month = date.fromisoformat(value).replace(day=1)
+    if not 2 <= month.year <= 9998:
+        raise ValueError
+    return month
+
+
+def month_form(month, data=None):
+    item = Schedule.objects.filter(month=month).first() or Schedule(month=month)
+    form = ScheduleForm(data, instance=item)
+    grid = Calendar().itermonthdates(month.year, month.month)
+    form.fields["days"].choices = [(d.isoformat(), d.day) for d in grid if d.month == month.month]
+    return form
+
+
+def read_pending(raw, month):
+    # Черновик передаётся только в теле POST. Каждый месяц проверяется заново.
+    draft = json.loads(raw)
+    if not isinstance(draft, dict) or len(draft) > 120 or month.isoformat() in draft:
+        raise ValueError
+    for key, entry in draft.items():
+        if as_month(key).isoformat() != key or not isinstance(entry, dict):
+            raise ValueError
+        if not (isinstance(entry.get("token"), str) and type(entry.get("revision")) is int
+                and isinstance(entry.get("days"), list) and len(entry["days"]) <= 31
+                and all(isinstance(d, str) for d in entry["days"])):
+            raise ValueError
+    return draft
+
+
+@transaction.atomic
+def save_months(month, current, draft):
+    # При конфликте откатывается весь набор, в том числе уже записанные месяцы.
+    for key, data in [(month.isoformat(), current), *draft.items()]:
+        bound = month_form(as_month(key), data)
+        if not bound.is_valid():
+            raise ValueError
+        obj = bound.instance
+        if obj.revision != bound.cleaned_data["revision"]:
+            raise ScheduleConflict
+        if draft and bound.cleaned_data["days"] == (bound.initial.get("days") or []):
+            continue
+        if obj.pk is None and Schedule.objects.filter(token=bound.cleaned_data["token"]).exists():
+            raise ScheduleConflict
+        if not persist(bound):
+            raise ScheduleConflict
+
+
+def calendar_context(month, form, pending, now):
+    return dict(form=form, month=month, now=now, pending=json.dumps(pending, ensure_ascii=False),
+                weekdays="Пн Вт Ср Чт Пт Сб Вс".split(), offset=range(month.weekday()),
+                previous=month-timedelta(days=1), following=(month+timedelta(days=32)).replace(day=1))
+
+
 class TotalForm(forms.Form):
     revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     confirmed = forms.IntegerField(label="Всего вручений", min_value=0, max_value=2147483647,
@@ -139,19 +198,13 @@ def update_counter(pk, form, now):
 def goals(request):
     now = today()
     try:
-        month = date.fromisoformat(request.GET.get("month", now.isoformat())).replace(day=1)
-        if not 2 <= month.year <= 9998:
-            raise ValueError
+        month = as_month(request.GET.get("month", now.isoformat()))
     except ValueError:
         raise Http404
-    weeks = Calendar().monthdayscalendar(month.year, month.month)
-    days = [month.replace(day=d) for week in weeks for d in week if d]
-    schedule = Schedule.objects.filter(month=month).first() or Schedule(month=month)
     counter = request.POST.get("counter")
-    form = ScheduleForm(request.POST if request.method == "POST" and counter is None else None,
-                        instance=schedule)
-    form.fields["days"].choices = [(d.isoformat(), d.day) for d in days]
-    status = 200
+    post = request.POST if request.method == "POST" and counter is None else None
+    form = month_form(month, post)
+    status, pending = 200, {}
     if counter is not None:
         if not (counter.isascii() and counter.isdigit() and 0 < len(counter) <= 18):
             raise Http404
@@ -166,16 +219,39 @@ def goals(request):
             if delta:
                 messages.success(request, f"Вручения за цель · {delta:+d}")
             return redirect(reverse("delivery:goals") + f"#goal-{counter}")
-    elif request.method == "POST" and form.is_valid():
+    elif post is not None:
         try:
-            if persist(form):
-                messages.success(request, "Выходы обновлены")
-                return redirect(request.get_full_path())
+            pending = read_pending(post.get("pending", "{}"), month)
+            if not form.is_valid():
+                status = 422
+            elif "browse" in post:
+                dest = as_month(post["browse"])
+                if abs((dest.year-month.year)*12 + dest.month-month.month) != 1:
+                    return HttpResponseBadRequest("Неверный месяц")
+                data = form.cleaned_data
+                if data["days"] != (form.initial.get("days") or []):
+                    pending[month.isoformat()] = dict(days=data["days"], revision=data["revision"],
+                                                     token=str(data["token"]))
+                month = dest
+                form = month_form(month, pending.pop(month.isoformat(), None))
+                if form.is_bound and not form.is_valid():
+                    status = 422
+            else:
+                save_months(month, post, pending)
+                messages.success(request, "Выходы сохранены")
+                return redirect(reverse("delivery:goals") + f"?month={month.isoformat()}#calendar")
+        except ScheduleConflict:
             status = 409
-            form.add_error(None, "График изменился. Обновите страницу.")
+            form.add_error(None, "График изменился в другой вкладке. Ничего не сохранено. Обновите страницу.")
+        except (ValueError, RecursionError):
+            status = 422
+            form.add_error(None, "Проверьте выбранные даты. Изменения не сохранены.")
         except DatabaseError:
             status = 503
-            form.add_error(None, "График не сохранён. Обновите страницу и повторите.")
+            form.add_error(None, "График не сохранён. Повторите ещё раз.")
+    calendar = calendar_context(month, form, pending, now)
+    if post is not None and "browse" in post and request.headers.get("X-PDC-Calendar") == "1":
+        return render(request, "delivery/calendar.html", calendar, status=status)
     archive = request.GET.get("archive") == "1"
     items = Goal.objects.filter(archived=archive).order_by("-last", "-pk")
     if not archive:
@@ -187,7 +263,4 @@ def goals(request):
             result["counter"] = counter_form if counter == g.pk else TotalForm(
                 initial={"revision": g.revision}, auto_id=f"goal-{g.pk}-%s")
     return render(request, "delivery/goals.html", dict(
-        kinds=Goal._meta.get_field("kind").choices, weekdays="Пн Вт Ср Чт Пт Сб Вс".split(),
-        cards=results, archive=archive, form=form, month=month,
-        offset=range(month.weekday()), previous=month-timedelta(days=1),
-        following=days[-1]+timedelta(days=1), now=now), status=status)
+        kinds=Goal._meta.get_field("kind").choices, cards=results, archive=archive, **calendar), status=status)

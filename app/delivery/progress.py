@@ -14,7 +14,7 @@ def progress(goal, rows, schedule, now):
     shifts = [r for r in rows if goal.first <= r.item.day <= min(goal.last, now)]
     used = {r.item.day for r in shifts}
     dates = sorted(d for d in schedule if max(now, goal.first) <= d <= goal.last
-                   and d not in used and (not goal.checked or not goal.confirmed or d > goal.checked))
+                   and d not in used)
     n = len(dates)
     # Итог Яндекс Про охватывает цель целиком. Смены не увеличивают его.
     relevant = [] if manual else shifts
@@ -60,8 +60,7 @@ def progress(goal, rows, schedule, now):
     boundary = offer and any(
         r.item.day == goal.last and r.item.intervals and
         r.item.intervals[-1][1] < r.item.intervals[0][0] for r in relevant)
-    available = max(0, (goal.last - max(now, goal.first)).days + 1 - n
-                    - int(now in used or bool(goal.confirmed and goal.checked == now)))
+    available = max(0, (goal.last - max(now, goal.first)).days + 1 - n - int(now in used))
     return dict(manual=manual, unconfirmed=unconfirmed, spare=available, unknown_bonus=unknown_bonus, allocation=allocation, boundary=boundary, goal=goal, offer=offer,
                 target=target, done=done, left=left, dates=dates, n=n,
                 per=per, missing=known.count(None), expired=now > goal.last, upcoming=goal.first > now,

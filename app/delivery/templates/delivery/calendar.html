@@ -1,0 +1,15 @@
+<form method="post" id="schedule" action="?month={{ month|date:'Y-m-d' }}#calendar">
+{% csrf_token %}{{ form.token }}{{ form.revision }}
+<input type="hidden" name="pending" autocomplete="off" value="{{ pending }}">
+{{ form.non_field_errors }}{{ form.token.errors }}{{ form.revision.errors }}{{ form.days.errors }}
+<div class="row">
+<button type="submit" class="monthArrow" name="browse" value="{{ previous|date:'Y-m-d' }}" aria-label="Предыдущий месяц">←</button>
+<b aria-live="polite">{{ month|date:"F Y" }}</b>
+<button type="submit" class="monthArrow" name="browse" value="{{ following|date:'Y-m-d' }}" aria-label="Следующий месяц">→</button>
+</div>
+<div class="calendar">{% for d in weekdays %}<small>{{ d }}</small>{% endfor %}
+{% for i in offset %}<span></span>{% endfor %}
+{% for day in form.days %}<label>{{ day.tag }}<b {% if day.data.value == now.isoformat %}class="today"{% endif %}>{{ day.choice_label }}</b></label>{% endfor %}</div>
+<button class="saveDays">Сохранить выходы</button>
+{% if pending != "{}" %}<small>Включая выбор в других месяцах</small>{% endif %}
+</form>

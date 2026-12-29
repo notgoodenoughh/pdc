@@ -57,15 +57,12 @@
 {% if not archive %}
 <section id="calendar">
 <div class="row"><h2>Выходы</h2><small>Для всех целей</small></div>
-<div class="row"><a href="?month={{ previous|date:'Y-m-d' }}#calendar" aria-label="Предыдущий месяц">←</a><b>{{ month|date:"F Y" }}</b><a href="?month={{ following|date:'Y-m-d' }}#calendar" aria-label="Следующий месяц">→</a></div>
-<form method="post" action="?month={{ month|date:'Y-m-d' }}#calendar">{% csrf_token %}{{ form.token }}{{ form.revision }}{{ form.errors }}
-<div class="calendar">{% for d in weekdays %}<small>{{ d }}</small>{% endfor %}
-{% for i in offset %}<span></span>{% endfor %}
-{% for day in form.days %}<label>{{ day.tag }}<b {% if day.data.value == now.isoformat %}class="today"{% endif %}>{{ day.choice_label }}</b></label>{% endfor %}</div>
-<button>Сохранить выходы</button></form></section>
+{% include "delivery/calendar.html" %}
+<div id="calendarNotice" role="status"></div>
+</section>
 <div class="row"><a href="?archive=1">Архив целей</a>
 <details class="goalHelp"><summary>Как считать</summary>
 <p>Вносите итог с начала цели. Было 17, стало 27 — введите 27. Заказы не добавляются. Обещанный бонус войдёт в доход только при выплате в составе итога смены.</p>
-<p>Один выход в день. Сохраните дни перед сменой месяца. Завершённые дни исключаются из плана.</p></details></div>
+<p>Один выход в день. Сохраните все месяцы одной кнопкой. Прошедшие дни и дни с записанной сменой исключаются из плана.</p></details></div>
 {% endif %}</div>
 {% endblock %}
