@@ -211,12 +211,22 @@ async function key(){
   }
   return readKey()
 }
-async function enqueue(payload){
+async function enqueue(payload,previous){
   if(localStorage.getItem('pdc-device')!=='yes')throw Error('Required login')
   const iv=crypto.getRandomValues(new Uint8Array(12))
   const bytes=new TextEncoder().encode(JSON.stringify(payload))
   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(),bytes)
-  await db('pending','readwrite',s=>s.add({iv,encrypted,id:payload.token},payload.token))
+  const item={iv,encrypted,id:payload.token}
+  if(!previous)return db('pending','readwrite',s=>s.add(item,item.id))
+  // Исправление не воскрешает уже отправленную или убранную в другой вкладке запись.
+  await db('pending','readwrite',s=>{
+    const check=s.get(item.id)
+    check.onsuccess=()=>{
+      if(check.result&&previous.iv.every((v,i)=>check.result.iv[i]===v))s.put(item,item.id)
+      else s.transaction.abort()
+    }
+    return check
+  })
 }
 async function request(path,options={}){
   const controller=new AbortController()
@@ -234,7 +244,7 @@ async function session(){
 async function send(payload,csrf){
   const response=await request('/sync/',{method:'POST',headers:{'X-CSRFToken':csrf},body:new URLSearchParams(payload)})
   const data=await response.json()
-  if([422,409].includes(response.status)&&data.error)return data.error
+  if([422,409].includes(response.status)&&data.error)return data
   if(!response.ok||data.saved!==payload.token)throw Error()
   return ''
 }
@@ -255,7 +265,7 @@ async function flush(){
       const payload=JSON.parse(new TextDecoder().decode(bytes))
       let error
       try{error=await send(payload,csrf)}catch{break}
-      if(error){problems.push({error,payload});continue}
+      if(error){problems.push({...error,payload,row});continue}
       await db('pending','readwrite',s=>s.delete(row.id))
       saved++
     }
@@ -267,7 +277,7 @@ async function flush(){
       link.textContent='Обновить главную'
       statusBox.append(link)
     }
-    for(const {error,payload} of problems){
+    for(const {error,correct_day,payload,row} of problems){
       const details=document.createElement('details'),summary=document.createElement('summary')
       summary.textContent='Проверить запись · '+error
       details.append(summary)
@@ -283,7 +293,26 @@ async function flush(){
           flush()
         }
       }
-      details.append(text,remove)
+      if(['shift','car-entry'].includes(payload.capture_type))text.className='money'
+      details.append(text)
+      if(correct_day){
+        const date=document.createElement('input'),retry=document.createElement('button')
+        date.type='date'
+        date.value=payload.day
+        date.setAttribute('aria-label','Дата смены')
+        retry.type='button'
+        retry.textContent='Исправить дату и повторить'
+        retry.onclick=async()=>{
+          if(!date.value){date.focus();return}
+          retry.disabled=true
+          try{
+            await enqueue({...payload,day:date.value},row)
+            await flush()
+          }catch{statusText('Проверьте очередь после обновления страницы.')}
+        }
+        details.append(date,retry)
+      }
+      details.append(remove)
       statusBox.append(details)
     }
   }catch{statusText('Не удалось прочитать очередь. Не очищайте данные сайта.')}
@@ -347,7 +376,7 @@ if(capture){
         feedback('Сохранено только на устройстве. Ожидает отправки.')
         capture.reset();fields();flush();return
       }
-      if(error){feedback(error);return}
+      if(error){feedback(error.error);return}
       feedback('Запись сохранена на сервере.')
       capture.reset();fields()
     }catch{feedback('Не удалось сохранить. Оставьте форму открытой и повторите.')}

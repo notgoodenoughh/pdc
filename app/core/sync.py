@@ -33,9 +33,11 @@ def sync(request):
         return JsonResponse({"error": "Проверьте вид записи."}, status=400)
     form = form_type(request.POST)
     if not form.is_valid():
-        return JsonResponse({"error": " ".join(
+        error = " ".join(
             str(form.fields[k].label or "") + " " + str(err) if k in form.fields else str(err)
-            for k, errors in form.errors.items() for err in errors)}, status=422)
+            for k, errors in form.errors.items() for err in errors)
+        return JsonResponse({"correct_day": form_type is ShiftForm and "day" in form.errors,
+                             "error": error}, status=422)
     obj = persist(form)
     if obj is None:
         return JsonResponse({"error": "Конфликт. Проверьте уже сохранённую запись."}, status=409)

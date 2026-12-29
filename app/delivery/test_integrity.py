@@ -65,3 +65,21 @@ class IntegrityTests(TestCase):
             second = persist(forms[1])
             self.assertEqual(second is None,kind!="offer")
             self.assertEqual(Goal.objects.filter(kind=kind).count(),2 if kind=="offer" else 1)
+
+    def test_goal_edit_restore_and_existing_duplicate(self):
+        from .month_end import month_end
+        data = dict(first=self.now, revision=0, amount=1500, token=uuid4())
+        url = "/delivery/goals/new/month/"
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        goal = Goal.objects.get()
+        edit = f"/delivery/goals/edit/{goal.pk}/"
+        self.assertEqual(self.client.post(edit, data | dict(archived="on")).status_code, 302)
+        self.assertEqual(self.client.post(url, data | dict(token=uuid4())).status_code, 302)
+        self.assertContains(self.client.post(edit, data | dict(revision=1)), "уже есть цель")
+        goal.refresh_from_db()
+        self.assertTrue(goal.archived)
+        Goal.objects.filter(pk=goal.pk).update(archived=False)
+        self.assertContains(self.client.get("/delivery/goals/"), "есть несколько целей")
+        self.assertIsNone(month_end(self.now, [])["target"])
+        self.assertEqual(self.client.post(edit, data | dict(revision=1, archived="on")).status_code, 302)
+        self.assertEqual(month_end(self.now, [])["target"], 1500)

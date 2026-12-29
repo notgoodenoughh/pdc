@@ -43,7 +43,7 @@ module.exports=async function mobile({page,url,stop,start,iphone}){
  await page.waitForFunction(()=>document.querySelector('#sync').textContent.length>0)
  await page.goto(url+'/')
  await ready('#mode')
- for(const [kind,values] of [['memo',{text:'Очередь'}],['car-entry',{paid:'1500',litres:'25'}],['shift',{amount:'2500',km:'100'}],['task',{title:'Проверить фильтр'}]]){
+ for(const [kind,values] of [['memo',{text:'Очередь'}],['car-entry',{paid:'1500',litres:'25'}],['shift',{amount:'2500',km:'100'}],['task',{title:'Проверить фильтр'}],['shift',{amount:'2700',day:'2099-12-01'}]]){
    await page.selectOption('#mode',kind)
    for(const [k,v] of Object.entries(values))await page.fill('[name='+k+']',v)
    await tap('#capture button[type=submit]')
@@ -51,11 +51,18 @@ module.exports=async function mobile({page,url,stop,start,iphone}){
    assert((await page.innerText('#info')).includes('только на устройстве'))
  }
  await page.reload()
- await page.waitForFunction(()=>document.querySelector('#sync').textContent.includes('5'))
+ await page.waitForFunction(()=>document.querySelector('#sync').textContent.includes('6'))
  if(iphone)await page.screenshot({path:'private/iphone-offline.png'})
  await start()
  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
  await page.waitForFunction(()=>document.querySelector('#sync').textContent.includes('Отправлено: 5'),null,{timeout:10000})
+ await ready('#sync details')
+ assert((await page.innerText('#sync')).includes('будущ'))
+ await page.reload()
+ await tap('#sync summary')
+ await page.fill('#sync input[type=date]','2025-12-01')
+ await tap('#sync button:has-text("Исправить дату")')
+ await page.waitForFunction(()=>document.querySelector('#sync').textContent.includes('Отправлено: 1'))
  await page.reload()
  const records=async()=>await (await page.request.get(url+'/organizer.json')).json()
  const data=await records()
@@ -63,8 +70,10 @@ module.exports=async function mobile({page,url,stop,start,iphone}){
  assert.equal(data.tasks.length,1)
  assert.equal(data.events.length,1)
  assert.equal(data.car[0].model,'Тест')
- assert.equal((await (await page.request.get(url+'/delivery/export/json/')).json()).shifts.length,2)
+ const shifts=(await (await page.request.get(url+'/delivery/export/json/')).json()).shifts
+ assert.equal(shifts.length,3)
+ assert.equal(shifts.filter(s=>s.day==='2025-12-01'&&Number(s.amount)===2700).length,1)
  await page.goto(url+'/')
  assert((await page.innerText('body')).includes('Черновик'))
- console.log('PASS mobile + outage + 5 replays')
+ console.log('PASS mobile + outage + 5 replays + date correction')
 }

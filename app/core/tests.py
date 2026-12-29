@@ -230,3 +230,6 @@ class ServerStatusTests(TestCase):
             with patch("urllib.request.urlopen", side_effect=TimeoutError):
                 self.assertContains(self.client.get("/system/"), "не проверено")
                 self.assertEqual(self.client.get("/").status_code, 200)
+                response = self.client.post("/", {"revision": 0, "note": "Сохранено локально"})
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(Workspace.objects.get().note, "Сохранено локально")
