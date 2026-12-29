@@ -35,6 +35,11 @@
 .delivery .field{min-width:0}.delivery .field small{display:block;margin:-9px 0 14px}
 .delivery .filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .filter a{padding:9px 12px;border-radius:10px;background:white}.filter [aria-current]{background:#105e56;color:white}
+@media(max-width:480px){
+  .delivery .filter{gap:1.5vw}
+  .delivery .filter a{flex:1 0 auto;display:grid;place-items:center;min-height:44px;
+    padding:0 4px;white-space:nowrap;font-size:clamp(14px,4vw,16px)}
+}
 @media(prefers-color-scheme:dark){
   .filter a:not([aria-current]){background:var(--sheet)}
   .delivery .loss{color:#ffbca8}.delivery .muted{color:var(--muted)}

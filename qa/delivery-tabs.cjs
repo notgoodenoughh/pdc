@@ -30,6 +30,16 @@ module.exports=async function deliveryTabs(page,url,iphone){
   await page.goto(url+'/')
   await page.click('.mobiletabs a[href="/delivery/"]')
   await check(0)
+  for(const width of [320,360,375,390,393,430,480]){
+    await page.setViewportSize({width,height:844})
+    assert(await page.locator('.delivery .filter').evaluate(bar=>{
+      const links=Array.from(bar.children)
+      return links.length===4&&links.every(el=>el.offsetTop===links[0].offsetTop&&
+        el.offsetHeight>=44&&el.offsetHeight===links[0].offsetHeight&&el.offsetWidth>=44&&el.scrollWidth<=el.clientWidth+1)&&
+        bar.scrollWidth<=bar.clientWidth+1
+    }),'Кнопки периода на ширине '+width)
+  }
+  await page.setViewportSize({width:390,height:844})
   await swipe('.metric',105)
   await check(0)
   if(iphone){
@@ -98,6 +108,13 @@ module.exports=async function deliveryTabs(page,url,iphone){
   page.once('dialog',d=>d.accept())
   await tap(2)
   await check(2)
+  await tap(0)
+  await check(0)
+  const all='.delivery .filter a[href*="period=all"]'
+  await page.locator(all)[iphone?'tap':'click']()
+  await page.waitForSelector(all+'[aria-current="page"]')
+  assert.equal(new URL(page.url()).searchParams.get('period'),'all')
+  console.log('PASS delivery periods in one row and all-time selection')
   await page.goto(url+'/delivery/plans/new/')
   assert.equal(await page.locator(nav+'[data-swipe]').count(),0)
   assert.equal(await page.locator(nav+' [aria-current]').getAttribute('href'),paths[2])
