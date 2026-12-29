@@ -9,5 +9,16 @@
 <p>Аккумулятор · {{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}</p>
 {% if charge != None %}<p>Заряд · {{ charge }}%</p>{% endif %}
 {% if power %}<p>Состояние · {{ power }}</p>{% endif %}
-{% if vault %}<a href="/data/#vault">{{ vault.warning|default:"Автокопия подтверждена" }} {{ vault.date|default:"" }}</a>{% endif %}
+{% if cert %}<h2>Сертификат HTTPS</h2>
+<p>Действует до {{ cert.end|default:"неизвестной даты" }}</p>
+<p>Проверка продления · {{ cert.last|default:"нет отметки" }}</p>{% endif %}
+{% if vault %}<h2>Резервирование</h2>
+<a href="/data/#vault">{{ vault.warning|default:"Отправка подтверждена" }} {{ vault.date|default:"" }}</a>
+<p>Наличие файлов · {% if vault.inventory %}{% if vault.inventory.objects %}{{ vault.inventory.objects }} шт.{% else %}снимок без файлов{% endif %}
+<br><small>{{ vault.inventory.date }}{% if not vault.inventory.current %} · другой снимок от {{ vault.inventory.snapshot }}{% endif %}</small>{% else %}не проверено{% endif %}</p>
+<p>Восстановление на ПК · {% if vault.restored %}{{ vault.restored.date }}
+<br><small>{% if vault.restored.current %}Этот снимок{% else %}Другой снимок от {{ vault.restored.snapshot }}{% endif %} · {% if vault.restored.objects %}файлов {{ vault.restored.objects }}{% else %}только база{% endif %}</small>{% else %}не проверено{% endif %}</p>
+{% if vault.bytes != None %}<p>База и файлы при отправке · {{ vault.bytes|filesizeformat }}
+{% if vault.change != None %}<br><small>С предыдущего замера · {% if vault.change > 0 %}+{% endif %}{{ vault.change|filesizeformat }}</small>{% endif %}</p>{% endif %}
+{% endif %}
 <p><a href="/system/">Обновить показания</a></p></section>{% endblock %}

@@ -132,14 +132,14 @@ def check():
     print("OK HTTPS, mTLS, login")
 
 
-def decrypt(source, target, fetch=None):
+def decrypt(source, target, fetch=None, *, inventory=None):
     from ops.filevault import recover_files
     key = pyrage.x25519.Identity.from_str((ROOT / "recovery.key").read_text().strip())
     raw = pyrage.decrypt(source.read_bytes(), [key])
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         db = Path(folder) / "snapshot.sqlite3"
         db.write_bytes(raw)
-        recover_files(db, source.parent / "objects", key, fetch)
+        recover_files(db, source.parent / "objects", key, fetch, inventory=inventory)
         restore(db, target)
     with closing(sqlite3.connect(target)) as db:
         if db.execute("SELECT COUNT(*) FROM django_session").fetchone()[0]:

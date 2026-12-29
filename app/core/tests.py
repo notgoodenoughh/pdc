@@ -192,3 +192,41 @@ class CoreTests(TestCase):
                 self.client.force_login(self.user)
                 self.assertContains(self.client.get("/"), 'href="/demo/"')
                 self.assertContains(self.client.get("/demo/"), "OK")
+
+class ServerStatusTests(TestCase):
+    def test_expiring_stale_and_offline(self):
+        import json
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from core.backup_status import backup_status
+        from core.extra import pulse
+        now = timezone.now()
+        with TemporaryDirectory() as tmp, override_settings(VAULT_STATE=Path(tmp) / "auto"):
+            auto = Path(tmp) / "auto"
+            auto.mkdir()
+            acme = Path(tmp) / "acme"
+            (acme / "live").mkdir(parents=True)
+            (acme / "live/fullchain.pem").touch()
+            last = acme / "last-success"
+            last.touch()
+            old = (now - timedelta(days=3)).timestamp()
+            os.utime(last, (old, old))
+            state = dict(name=(now - timedelta(hours=26)).strftime("%Y%m%dT%H%M%SZ-") + "a"*64 + ".age",
+                         sha256="d"*64, bytes=12345, change=100)
+            (auto / "success.json").write_text(json.dumps(state))
+            (auto / "inventory.json").write_text(json.dumps(dict(state, objects=1, checked=now.isoformat())))
+            with patch("core.backup_status.expiry", return_value=now + timedelta(days=8)):
+                text = pulse()["text"]
+                self.assertIn("Истекает", text)
+                self.assertIn("продление", text)
+                self.assertIn("просрочена", text)
+            info = backup_status(now, "UTC")
+            self.assertTrue(info["inventory"]["current"])
+            self.assertEqual(info["change"], 100)
+            self.assertIsNone(info["restored"])
+            (auto / "last-error").touch()
+            self.client.force_login(User.objects.create_user("owner"))
+            with patch("urllib.request.urlopen", side_effect=TimeoutError):
+                self.assertContains(self.client.get("/system/"), "не проверено")
+                self.assertEqual(self.client.get("/").status_code, 200)

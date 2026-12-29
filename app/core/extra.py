@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from core.dates import zone
 from django.utils import timezone
-from core.backup_status import backup_status
+from core.backup_status import backup_status, certificate_status
 from desk.models import Task, Memo
 from garage.models import Car, Entry
 
@@ -27,6 +27,9 @@ def pulse():
         warnings.append("Свободно меньше 1 ГиБ")
     auto = getattr(settings, "VAULT_STATE", None)
     if auto:
+        cert = certificate_status(now, 'UTC')
+        if cert and cert['warning']:
+            warnings.append(cert['warning'])
         for path, limit, label in (
             (auto.parent / "update.running", 1200, "Обновление PDC"),
             (auto / "copy.running", 10800, "Автокопирование"),
@@ -63,6 +66,7 @@ def system(request):
         free=round(shutil.disk_usage(settings.DATA).free / 1024**3, 1),
         uptime=read_value("/proc/uptime", lambda x: int(float(x.split()[0])//3600)),
         temp=temp, charge=read_value(battery+"capacity", int), power=power,
+        cert=certificate_status(timezone.now(), zone().key),
         vault=backup_status(timezone.now(), zone().key)))
 
 

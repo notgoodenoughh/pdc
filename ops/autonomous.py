@@ -96,10 +96,21 @@ def transfer(auto, current, state):
         tmp.rename(pending)
     data = pending.read_bytes()
     downloaded, link = send(pending.name, data)
-    assert downloaded == data
+    if downloaded != data:
+        raise ValueError("Копия не совпадает с отправленной")
+    usage = {}
+    try:
+        folder = auto.parent / "data"
+        usage["bytes"] = (folder / "pdc.sqlite3").stat().st_size + sum(
+            f.stat().st_size for f in (folder / "objects").glob("*") if f.is_file())
+        previous = json.loads(state.read_bytes())["bytes"]
+        if type(previous) is int and previous >= 0:
+            usage["change"] = usage["bytes"] - previous
+    except (OSError, KeyError, ValueError, TypeError):
+        pass  # Не прерывать отправку из-за недоступности статистики.
     tmp = auto / "state.tmp"
     tmp.write_text(json.dumps(dict(link=link, name=pending.name, sha256=hashlib.sha256(data).hexdigest(),
-                                   verified_at=datetime.now(timezone.utc).isoformat())))
+                                   verified_at=datetime.now(timezone.utc).isoformat(), **usage)))
     tmp.replace(state)
     os.utime(state, (time.time(), pending.stat().st_mtime))
     pending.unlink()

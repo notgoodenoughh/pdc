@@ -30,12 +30,15 @@ def upload_files(db, root, recipient):
         pending.unlink()
 
 
-def recover_files(db, cache, identity, fetch=None):
+def recover_files(db, cache, identity, fetch=None, *, inventory=None):
     """Расшифровать по одному объекту и проверить до публикации базы."""
     import pyrage
     from app.storage import manifest
 
-    for key, digest, size in manifest(db):
+    rows = manifest(db)
+    if inventory is not None:
+        inventory(rows)
+    for key, digest, size in rows:
         ciphertext = cache / (key + ".age")
         if fetch is None:
             data = ciphertext.read_bytes()
