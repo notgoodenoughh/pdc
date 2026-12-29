@@ -56,7 +56,9 @@ def sample_power(auto):
     if not command:
         return
     try:
-        raw = subprocess.check_output([command], timeout=4, stderr=subprocess.DEVNULL)
+        # Завершаем всю группу, включая процесс termux-api внутри shell-обёртки.
+        raw = subprocess.check_output(["timeout", "-k", "1", "4", command],
+                                      timeout=8, stderr=subprocess.DEVNULL)
         obj = json.loads(raw)
         level = obj["percentage"]
         status = obj["status"].replace("_", " ").capitalize()
