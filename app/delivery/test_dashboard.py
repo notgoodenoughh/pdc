@@ -108,3 +108,19 @@ class Dashboard(TestCase):
         self.assertContains(result, '200 ₽')
         self.assertIn(D(200), [row.delta for row in result.context["rows"]])
         self.assertFalse(Shift.objects.exists())
+
+
+    def test_day_actions(self):
+        from bills.models import Bill
+        from .models import Goal, Schedule
+        bill = Bill.objects.create(kind="loan", name="Кредит", balance=10000, rate=0, months=4,
+                                  due=self.day, anchor=1)
+        goal = Goal.objects.create(kind="month", first=self.day, last=self.day.replace(day=31), amount=8400)
+        self.assertContains(self.home(), "#calendar")
+        Schedule.objects.create(month=self.day, days=[self.day.replace(day=d).isoformat() for d in range(2,6)])
+        page = self.home()
+        for value in (f"/bills/{bill.pk}/", "2 500 ₽", "2 100 ₽", "8 400 ₽", f"#goal-{goal.pk}"):
+            self.assertContains(page, value)
+        draft = Shift.objects.create(day=self.day)
+        Shift.objects.create(day=self.day, **self.values)
+        self.assertContains(self.home(), f"/delivery/shift/{draft.pk}/edit/")

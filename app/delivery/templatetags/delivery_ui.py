@@ -43,7 +43,11 @@ def dashboard(today):
         previous = history.first()
         if previous:
             last = calculate(previous)
-    return dict(cards=cards(goals, today, rows=rows), today=today, last=last,
+    # Ближайшая действующая цель с остатком важнее будущих и уже выполненных.
+    active = cards(goals, today, rows=rows)
+    active.sort(key=lambda c: (c["duplicate"], not c["left"], c["upcoming"]))
+    draft = next((r.item for r in rows if r.item.day >= min(month, week) and r.result is None), None)
+    return dict(cards=active, today=today, last=last, draft=draft,
                 month=period_summary(rows, month, today), week=period_summary(rows, week, today))
 
 

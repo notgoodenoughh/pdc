@@ -110,7 +110,12 @@ def edit(request, form_class, page):
         from bills.models import Bill
         from garage.views import alerts
         day = timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date()
-        attention = dict(next_bill=Bill.objects.filter(closed=False).only("due").first(),
+        from bills.plan import schedule
+        next_bill = Bill.objects.filter(closed=False).first()
+        if next_bill:
+            rows = schedule(next_bill)
+            next_bill.next_amount = rows[0].amount if rows else next_bill.amount
+        attention = dict(next_bill=next_bill,
                          todo=Task.objects.filter(completed__isnull=True, due__lte=day)[:4],
                          unread=Memo.objects.filter(processed=False).count(), car_due=alerts(day)[:3])
     return render(request, page + ".html", {
