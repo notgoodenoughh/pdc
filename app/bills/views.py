@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,8 +8,8 @@ from core.dates import today
 from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
-from .models import Bill, Payment
-from .plan import schedule, events, month, previous_plan
+from .models import Bill, Payment, BalanceReading
+from .plan import schedule, events, month, previous_plan, debt_changes
 
 
 def home(request):
@@ -67,6 +67,27 @@ def home(request):
         prev=month(start, -1, 1), following=month(start, 1, 1)))
 
 
+def trend(request):
+    now = today()
+    scope = request.GET.get("scope", "")
+    if scope not in ("me", "ip", ""):
+        scope = ""
+    start, end = now.replace(day=1) - timedelta(days=1), now
+    result, error = None, False
+    try:
+        start = date.fromisoformat(request.GET.get("from", str(start)))
+        end = date.fromisoformat(request.GET.get("to", str(end)))
+        if not start < end <= now:
+            raise ValueError
+    except ValueError:
+        error = True
+    else:
+        loans = Bill.objects.filter(kind="loan").prefetch_related("readings", "payments")
+        result = debt_changes(loans, start, end, scope)
+    return render(request, "bills/trend.html", dict(scope=scope, start=start, end=end,
+                                                   now=now, result=result, error=error))
+
+
 def detail(request, pk):
     b = get_object_or_404(Bill, pk=pk)
     rows = schedule(b)
@@ -91,6 +112,7 @@ def edit(request, pk=None, kind=None):
         b = Bill(kind=kind, scope="ip" if request.GET.get("scope") == "ip" else "me")
     else:
         raise Http404
+    original = (b.balance, b.scope, b.closed) if pk else None
     form = BillForm(request.POST if request.method == "POST" else None, instance=b)
     if form.is_valid():
         try:
@@ -98,7 +120,14 @@ def edit(request, pk=None, kind=None):
         except ValueError as exc:
             form.add_error(None, str(exc))
         else:
-            saved = persist(form)
+            with transaction.atomic():
+                saved = persist(form)
+                if (saved and saved.kind == "loan"
+                        and original != (saved.balance, saved.scope, saved.closed)):
+                    BalanceReading.objects.get_or_create(
+                        bill=saved, revision=saved.revision,
+                        defaults=dict(day=today(), scope=saved.scope, name=saved.name,
+                                      balance=None if saved.closed and saved.balance else saved.balance))
             if saved:
                 return redirect("bills:detail", pk=saved.pk)
             return conflict()
@@ -160,7 +189,7 @@ def undo(request, pk):
 
 def export(request):
     data = {}
-    for model in (Bill, Payment):
+    for model in (Bill, Payment, BalanceReading):
         fields = [f.attname for f in model._meta.fields if f.name != "token"]
         data[model._meta.model_name] = list(model.objects.values(*fields))
     response = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "indent": 2})

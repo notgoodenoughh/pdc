@@ -12,6 +12,15 @@
 <div class="metric"><small>За час</small><strong>{{ s.hourly|rub }}</strong><small>{{ s.timed }} из {{ s.n }} смен</small></div>
 <div class="metric"><small>После износа</small><strong>{{ s.sums.profit|rub }}</strong><small>{{ s.counts.profit }} из {{ s.n }} смен</small></div>
 </div>
+{% if partial %}<small>{% if period == "month" %}Неполный месяц{% else %}Неполный период{% endif %} · учтено по {{ previous.through|date:"d.m.Y" }}</small>{% endif %}
+{% if previous and rows or previous.stats.n %}
+<details><summary>Сравнить с предыдущим периодом · дней {{ previous.days }}</summary>
+{% with old=previous.stats %}
+<div class="line"><span>Сейчас<br><small>{{ first|date:"d.m.y" }} – {{ previous.through|date:"d.m.y" }}</small></span><b>{{ s.sums.result|rub }}<br>{{ s.hourly|rub }}/ч</b></div>
+<small>С итогом {{ s.done }} из {{ s.n }} · со временем {{ s.timed }}</small>
+<div class="line"><a href="?period=custom&amp;from={{ previous.first|date:'Y-m-d' }}&amp;to={{ previous.last|date:'Y-m-d' }}">Ранее<br>{{ previous.first|date:"d.m.y" }} – {{ previous.last|date:"d.m.y" }}</a><b>{{ old.sums.result|rub }}<br>{{ old.hourly|rub }}/ч</b></div>
+<small>С итогом {{ old.done }} из {{ old.n }} · со временем {{ old.timed }}</small>
+{% endwith %}</details>{% endif %}
 {% if rows %}{% include 'delivery/analysis.html' %}{% endif %}
 {% if rows or payments %}
 <section><h2>За период</h2>

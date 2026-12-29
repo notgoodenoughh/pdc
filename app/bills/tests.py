@@ -130,3 +130,47 @@ class BillsTests(TestCase):
         self.client.logout()
         for path in ("/bills/", "/bills/export/", f"/bills/{b.pk}/pay/"):
             self.assertEqual(self.client.get(path).status_code, 302)
+
+
+class DebtTests(TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        self.client.force_login(User.objects.create_user("owner"))
+        self.card = dict(token=uuid4(), revision=0, name="Кредит", due="2026-03-31",
+                         scope="me", rate="10", balance=50000, months=12)
+        with patch("bills.views.today", return_value=date(2026, 1, 25)):
+            for _ in range(2):
+                self.assertEqual(self.client.post("/bills/new/loan/", self.card).status_code, 302)
+        self.b = Bill.objects.get()
+        self.assertEqual(self.b.readings.count(), 1)
+        data = dict(token=uuid4(), revision=0, day="2026-02-04", loan_revision=0,
+                    amount=5000, remaining=46000, early="on", mode="short")
+        self.base = f"/bills/{self.b.pk}/"
+        self.assertEqual(self.client.post(self.base + "pay/", data).status_code, 302)
+
+    def report(self, scope="", start="2026-01-31"):
+        res = self.client.get("/bills/trend/", {"from": start, "to": "2026-02-28", "scope": scope})
+        return res.context["result"]
+
+    def test_change_paid_and_missing(self):
+        self.assertEqual(self.report()["paid"], 5000)
+        self.assertEqual(self.report("me")["change"], 4000)
+        self.assertEqual(self.report("ip")["items"], [])
+        self.assertIsNone(self.report(start="2026-01-01")["change"])
+        self.assertIsNone(self.report(start="2026-03-01"))
+        self.client.post(self.base + "undo/", {"payment": Payment.objects.get().pk})
+        self.assertEqual(self.report()["paid"], 0)
+        self.assertIsNone(self.report()["change"])
+
+    def test_edit_moves_loan_not_payment(self):
+        from unittest.mock import patch
+        with patch("bills.views.today", return_value=date(2026, 2, 20)):
+            post = self.card | dict(revision=1, scope="ip", balance=45000)
+            self.assertEqual(self.client.post(self.base + "edit/", post).status_code, 302)
+            self.assertEqual(self.client.post(self.base + "edit/", post).status_code, 409)
+        self.assertEqual(self.report()["change"], 5000)
+        self.assertIsNone(self.report("me")["change"])
+        self.assertEqual(self.report("me")["paid"], 5000)
+        self.assertEqual(self.report("ip")["paid"], 0)
+        self.assertIsNone(self.report("ip")["change"])
+        self.assertEqual(len(self.client.get("/bills/export/").json()["balancereading"]), 2)

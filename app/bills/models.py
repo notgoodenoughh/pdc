@@ -43,3 +43,16 @@ class Payment(Record):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class BalanceReading(models.Model):
+    """Только подтверждения из карточки. Остатки при оплатах уже есть в Payment."""
+    bill = models.ForeignKey(Bill, on_delete=models.PROTECT, related_name="readings")
+    revision = models.PositiveIntegerField()
+    day = models.DateField()
+    name = models.CharField(max_length=110)
+    scope = models.CharField(max_length=8)
+    balance = models.DecimalField(max_digits=13, decimal_places=2, null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("bill", "revision"), name="bill_reading_revision")]

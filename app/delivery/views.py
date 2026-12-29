@@ -50,7 +50,17 @@ def home(request):
     filters = dict(day__range=(first, last if archive_mode else min(last, now)), archived=archive_mode)
     rows = [calculate(s) for s in Shift.objects.filter(**filters)]
     payments = list(Payment.objects.filter(**filters))
+    previous = None
+    through = min(last, now)
+    days = (through - first).days + 1
+    if not bad and period != "all" and 0 < days < first.toordinal():
+        preceding = first - timedelta(days=days)
+        until = first - timedelta(days=1)
+        prior = Shift.objects.filter(day__range=(preceding, until), archived=False)
+        previous = dict(first=preceding, last=until, days=days, through=through,
+                        stats=summarize([calculate(s) for s in prior], []))
     return render(request, "delivery/home.html", {
+        "previous": previous, "partial": not archive_mode and period != "all" and first <= now < last,
         "future_shifts": Shift.objects.filter(day__gt=now, archived=False).only("day"),
         "future_payments": Payment.objects.filter(day__gt=now, archived=False).only("day"),
         "analysis": breakdown(rows, now), "rows": rows, "payments": payments, "stats": summarize(rows, payments),

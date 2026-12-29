@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const routes=['/delivery/','/delivery/new/','/delivery/payment/','/delivery/parameters/',
   '/delivery/goals/','/delivery/goals/new/offer/','/delivery/plans/','/delivery/plans/new/',
   '/desk/','/desk/new/','/desk/task/','/garage/','/garage/profile/','/garage/new/',
-  '/files/','/bills/','/bills/new/loan/','/bills/new/subscription/',
+  '/files/','/bills/','/bills/trend/','/bills/new/loan/','/bills/new/subscription/',
   '/system/','/data/','/settings/']
 function measure(){
   const result={}

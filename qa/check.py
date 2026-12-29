@@ -18,7 +18,7 @@ def main():
         [*manage, "check"], [*manage, "makemigrations", "--check", "--dry-run"],
         [*manage, "test", "core", "delivery", "desk", "garage", "drive", "bills"], [py, "-m", "unittest"],
         *([py, "qa/" + check + ".py"] for check in
-          ("review", "audit", "organizer", "delivery_migration", "lifecycle", "preupdate")),
+          ("review", "audit", "organizer", "delivery_migration", "bills_migration", "lifecycle", "preupdate")),
         ["git", "diff", "--check"], ["git", "diff", "--cached", "--check"],
     ]
     if not args.quick:

@@ -124,3 +124,18 @@ class Dashboard(TestCase):
         draft = Shift.objects.create(day=self.day)
         Shift.objects.create(day=self.day, **self.values)
         self.assertContains(self.home(), f"/delivery/shift/{draft.pk}/edit/")
+
+    def test_equal_adjacent_intervals_weighted_and_partial(self):
+        for day, amount, minutes in [(29, 600, 60), (31, 1000, 180)]:
+            Shift.objects.create(day=date(2026, 12, day),
+                                 **(self.values | dict(amount=amount, minutes=minutes)))
+        Shift.objects.create(day=self.day, **self.values)
+        Shift.objects.create(day=date(2027, 1, 4), **self.values)
+        with patch("delivery.views.today", return_value=date(2027, 1, 3)):
+            page = self.client.get("/delivery/?period=month&on=2027-01-03")
+            self.assertContains(page, "Неполный месяц")
+            old = page.context["previous"]
+            self.assertEqual((old["first"], old["last"]), (date(2026, 12, 29), date(2026, 12, 31)))
+            self.assertEqual(old["stats"]["hourly"], 350)
+            self.assertEqual(page.context["stats"]["sums"]["result"], 700)
+            self.assertIsNone(self.client.get("/delivery/?period=all").context["previous"])

@@ -1,0 +1,27 @@
+{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% block ledger %}
+<a href="/bills/?scope={{ scope }}">‹ Платежи</a>
+<h1>Изменение долга</h1>
+<form method="get">
+<div class="duo">
+<label>На конец дня<input name="from" type="date" required value="{{ start|date:'Y-m-d' }}" max="{{ now|date:'Y-m-d' }}"></label>
+<label>Сравнить с<input name="to" type="date" required value="{{ end|date:'Y-m-d' }}" max="{{ now|date:'Y-m-d' }}"></label>
+<label>Раздел<select name="scope"><option value="">Все</option><option value="me" {% if scope == 'me' %}selected{% endif %}>Личные</option><option value="ip" {% if scope == 'ip' %}selected{% endif %}>ИП</option></select></label>
+<button>Сравнить</button></div></form>
+{% if error %}<p role="alert">Выберите две даты по порядку, не позднее сегодняшней.</p>
+{% elif result.items %}
+<div class="slab"><small>Снижение основного долга · {{ result.paired }} из {{ result.items|length }}</small>
+<strong>{% if result.change != None %}{{ result.change|rub }}{% else %}Нет пары остатков{% endif %}</strong>
+Внесено по кредитам и Сплиту · {{ result.paid|rub }}
+{% if result.unknown %}<small>Раздел не подтверждён · {{ result.unknown|rub }}</small>{% endif %}</div>
+<p class="foot">Сравниваем последние подтверждения к каждой дате. Платежи считаем со следующего дня после первой даты по вторую включительно. Если нового остатка нет, изменение неизвестно.</p>
+{% for row in result.items %}<section>
+<a href="/bills/{{ row.loan.pk }}/">{{ row.name|default:row.loan.name }}</a>
+<div class="duo">
+<div><small>Было · {{ row.first.day|date:"d.m.y"|default:"нет даты" }}</small>{% if row.first and row.first.balance != None %}{{ row.first.balance|rub }}{% else %}Нет данных{% endif %}</div>
+<div><small>Стало · {{ row.last.day|date:"d.m.y"|default:"нет даты" }}</small>{% if row.last and row.last.balance != None %}{{ row.last.balance|rub }}{% else %}Нет данных{% endif %}</div>
+<div><small>Внесено</small>{{ row.paid|rub }}</div>
+<div><small>Снижение</small>{% if row.change != None %}{{ row.change|rub }}{% else %}Нет данных{% endif %}</div>
+</div></section>{% endfor %}
+{% else %}<p>Нет кредитов для сравнения в этом разделе.</p>{% endif %}
+{% endblock %}
