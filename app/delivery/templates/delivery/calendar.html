@@ -1,4 +1,4 @@
-<form method="post" id="schedule" action="?month={{ month|date:'Y-m-d' }}#calendar">
+<form method="post" id="schedule"{% if pending != "{}" or form.is_bound and "days" in form.changed_data %} data-draft{% endif %} action="?month={{ month|date:'Y-m-d' }}#calendar">
 {% csrf_token %}{{ form.token }}{{ form.revision }}
 <input type="hidden" name="pending" autocomplete="off" value="{{ pending }}">
 {{ form.non_field_errors }}{{ form.token.errors }}{{ form.revision.errors }}{{ form.days.errors }}

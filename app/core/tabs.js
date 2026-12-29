@@ -204,3 +204,66 @@ function quickTabs(){
   warm()
 }
 quickTabs()
+
+// Делегирование сохраняет жесты и после быстрой замены главного экрана.
+function deliveryTabs(){
+  function changed(root){
+    if(root.querySelector('#schedule[data-draft],#schedule[aria-busy],.errorlist'))return true
+    for(const input of root.querySelectorAll('form[method="post"] :is(input,textarea,select):not([type=hidden])')){
+      if(input.matches('[type=checkbox],[type=radio]')){
+        if(input.checked!==input.defaultChecked)return true
+      }else if(input.matches('select')){
+        const initial=input.querySelector('option[selected]')||input.options[0]
+        if(initial&&input.value!==initial.value)return true
+      }else if(input.value!==input.defaultValue)return true
+    }
+    return false
+  }
+  let reset
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('.delivery .tabs a')
+    if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+    if(link.href===location.href){event.preventDefault();return}
+    if(changed(link.closest('.delivery'))&&!confirm('Есть несохранённые изменения. Перейти без сохранения?')){
+      event.preventDefault()
+      return
+    }
+    // Ссылка открывается сразу. Подсветка сдвигается, пока загружается страница.
+    const current=link.parentElement.querySelector('[aria-current]')
+    if(!current||current===link)return
+    const a=current.getBoundingClientRect(),b=link.getBoundingClientRect()
+    current.style.setProperty('--slide',(b.left-a.left)+'px')
+    current.style.setProperty('--stretch',b.width/a.width)
+    reset=()=>{
+      current.style.removeProperty('--slide')
+      current.style.removeProperty('--stretch')
+      reset=null
+    }
+  })
+  window.addEventListener('pagehide',()=>reset?.())
+
+  let start
+  document.addEventListener('touchstart',event=>{
+    start=null
+    if(event.touches.length!==1||event.target.closest('a,button,input,textarea,select,label,summary,.scroll,#calendar,[contenteditable]'))return
+    const nav=event.target.closest('.delivery')?.querySelector('.tabs[data-swipe]')
+    if(!nav)return
+    const {clientX:x,clientY:y}=event.touches[0]
+    // Края экрана остаются для жестов «Назад» и «Вперёд» Safari.
+    if(x>=30&&x<=innerWidth-30)start={nav,x,y,top:scrollY,time:event.timeStamp}
+  },{passive:true})
+  document.addEventListener('touchcancel',()=>{start=null},{passive:true})
+  document.addEventListener('touchend',event=>{
+    const from=start
+    start=null
+    if(!from||!from.nav.isConnected||event.touches.length||event.timeStamp-from.time>700||
+       Math.abs(scrollY-from.top)>8||!window.getSelection().isCollapsed)return
+    const finger=event.changedTouches[0]
+    const dx=finger.clientX-from.x,dy=finger.clientY-from.y
+    if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return
+    const current=from.nav.querySelector('[aria-current]')
+    const next=dx<0?current?.nextElementSibling:current?.previousElementSibling
+    next?.click()
+  },{passive:true})
+}
+if(signed)deliveryTabs()

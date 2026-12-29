@@ -63,4 +63,5 @@ for month in {d.replace(day=1) for d in days}:
   await move('Следующий','2033-01-01')
   assert(!await page.isChecked(box('2033-01-01')))
   console.log('PASS calendar December, January, return, one save, reload, uncheck')
+  await require('./delivery-tabs.cjs')(page,url,iphone)
 }

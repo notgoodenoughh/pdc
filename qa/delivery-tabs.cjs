@@ -1,0 +1,107 @@
+const assert=require('node:assert/strict')
+module.exports=async function deliveryTabs(page,url,iphone){
+  const paths=['/delivery/','/delivery/goals/','/delivery/plans/','/delivery/parameters/']
+  const nav='.delivery .tabs'
+  const tab=i=>nav+' a[href="'+paths[i]+'"]'
+  const tap=i=>page.locator(tab(i))[iphone?'tap':'click']()
+  const check=async i=>{
+    await page.waitForURL(url+paths[i])
+    await page.waitForSelector(tab(i)+'[aria-current="page"]')
+    assert.equal(await page.locator(nav+' [aria-current]').count(),1)
+    assert(await page.locator(nav).evaluate(bar=>{
+      const links=Array.from(bar.children)
+      return links.length===4&&links.every(el=>el.offsetTop===links[0].offsetTop&&
+        el.offsetHeight>=44&&el.offsetWidth>=44&&el.scrollWidth<=el.clientWidth+1)&&
+        bar.scrollWidth<=bar.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth
+    }),paths[i]+' width '+page.viewportSize().width)
+  }
+  // Одинаковая последовательность для обоих движков без нативных жестов ОС.
+  const swipe=(selector,dx,dy=0,x=190)=>page.locator(selector).first().evaluate((el,[dx,dy,x])=>{
+    function send(type,touches,changedTouches){
+      const e=new Event(type,{bubbles:true})
+      Object.assign(e,{touches,changedTouches})
+      el.dispatchEvent(e)
+    }
+    const a={clientX:x,clientY:240},b={clientX:x+dx,clientY:240+dy}
+    send('touchstart',[a],[a])
+    send('touchend',[],[b])
+  },[dx,dy,x])
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(url+'/')
+  await page.click('.mobiletabs a[href="/delivery/"]')
+  await check(0)
+  await swipe('.metric',105)
+  await check(0)
+  if(iphone){
+    await swipe('.metric',-105)
+  }else{
+    // Дополнительно посылаем жест через подсистему ввода Chrome.
+    const session=await page.context().newCDPSession(page)
+    const area=page.locator('.metric').first()
+    await area.scrollIntoViewIfNeeded()
+    const {x,y,width,height}=await area.boundingBox()
+    const finger=async(type,shift)=>session.send('Input.dispatchTouchEvent',{
+      type,touchPoints:shift==null?[]:[{x:x+width*.75-shift,y:y+height/2}]
+    })
+    await finger('touchStart',0)
+    for(const n of [20,45,75,105])await finger('touchMove',n)
+    await finger('touchEnd',null)
+    await session.detach()
+  }
+  await check(1)
+  await swipe('.progressHead',130,0,10)
+  await swipe('.progressHead',-120,190)
+  await swipe('.progressHead',-20)
+  await swipe('.counter input[name=confirmed]',-110)
+  await swipe('#calendar',120)
+  await check(1)
+  await swipe('.progressHead',-110)
+  await check(2)
+  if(await page.locator('.delivery .scroll').count()){
+    await swipe('.delivery .scroll',115)
+    await check(2)
+  }
+  await swipe('.delivery h2',115)
+  await check(1)
+  for(const width of [320,390,430,1280]){
+    await page.setViewportSize({width,height:844})
+    for(const i of [3,0,2,1]){
+      await tap(i)
+      await check(i)
+      if((width===320||width===1280)&&i===3)await page.screenshot({path:'private/parameters-'+(iphone?'wk':'chrome')+'-'+width+'.png'})
+    }
+  }
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await page.locator(tab(1)).evaluate(el=>getComputedStyle(el,'::before').transitionDuration),'0s')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.locator(tab(3)).press('Enter')
+  await check(3)
+  await swipe('.delivery h2',-90)
+  await check(3)
+  await page.fill('#id_price','63')
+  let prompts=0
+  const cancel=async d=>{prompts++;await d.dismiss()}
+  page.on('dialog',cancel)
+  await swipe('.delivery h2',100)
+  assert.equal(prompts,1)
+  assert.equal(await page.inputValue('#id_price'),'63')
+  await page.goBack()
+  await check(1)
+  await page.click('#schedule input[name=days]')
+  await page.click('#schedule [name=browse]:last-of-type')
+  await page.waitForSelector('#schedule[data-draft]')
+  await tap(2)
+  assert.equal(prompts,2)
+  assert.equal(page.url(),url+paths[1])
+  page.off('dialog',cancel)
+  page.once('dialog',d=>d.accept())
+  await tap(2)
+  await check(2)
+  await page.goto(url+'/delivery/plans/new/')
+  assert.equal(await page.locator(nav+'[data-swipe]').count(),0)
+  assert.equal(await page.locator(nav+' [aria-current]').getAttribute('href'),paths[2])
+  await swipe('.delivery h2',100)
+  assert.equal(page.url(),url+'/delivery/plans/new/')
+  console.log('PASS delivery tabs, swipes, layout, reduced motion, draft guards')
+}
