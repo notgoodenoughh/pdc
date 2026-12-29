@@ -30,6 +30,23 @@ for month in {d.replace(day=1) for d in days}:
       if(width===390)await page.screenshot({path:'private/goals-'+(iphone?'wk':'chrome')+'-'+colorScheme+'.png'})
     }
   }
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({colorScheme:'light'})
+  await tap('.whatIf summary')
+  const history=async()=>await (await page.request.get(url+'/delivery/export/json/')).json()
+  const before=await history()
+  for(const [text,expected] of [['0','Не хватит 88'],['88','Достигнут'],['-1','целое число'],['30','147 из 115']]){
+    await page.fill('.whatIf input',text)
+    assert((await page.innerText('.whatIf output')).includes(expected))
+  }
+  assert.deepEqual(await page.locator('.whatIf output b').allTextContents(),['57 из 115','58','20','147 из 115','Цель выполнена'])
+  const after=await history()
+  assert.deepEqual(after.counter_readings,before.counter_readings)
+  assert.deepEqual(after.goals,before.goals)
+  assert.deepEqual(after.schedules,before.schedules)
+  await page.locator('.whatIf').screenshot({path:'private/forecast-'+(iphone?'wk':'chrome')+'.png'})
+  await tap('.whatIf summary')
+  console.log('PASS what-if, 0, target, invalid, 30 and unchanged history')
   await tap('.goalForecast summary')
   assert.equal(await page.locator('.goalForecast .line:has-text("22 вруч.")').count(),4)
   await page.goto(url+'/')
@@ -64,4 +81,5 @@ for month in {d.replace(day=1) for d in days}:
   assert(!await page.isChecked(box('2033-01-01')))
   console.log('PASS calendar December, January, return, one save, reload, uncheck')
   await require('./delivery-tabs.cjs')(page,url,iphone)
+  await require('./hybrid.cjs')(page,url,manage)
 }

@@ -6,9 +6,9 @@
 <link rel="stylesheet" href="{{ ui.css }}">
 {% if request.user.is_authenticated %}<script defer src="{{ ui.js }}"></script>{% endif %}</head>
 <body class="{% if request.user.is_authenticated %}signed {% endif %}paper">
-{% include "header.html" %}
+{% if not request.META.HTTP_X_PDC_TAB or not quick_tab %}{% include "header.html" %}{% endif %}
 <main class="wrap">
-{% if request.user.is_authenticated %}{% include "actions.html" %}{% endif %}
+{% if request.user.is_authenticated %}{% if not request.META.HTTP_X_PDC_TAB or not quick_tab %}{% include "actions.html" %}{% endif %}{% endif %}
 {% if quick_tab %}<div id="tabPanel" style="display:contents">{% endif %}
 {% if not request.META.HTTP_X_PDC_TAB %}{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
 {% block content %}{% endblock %}

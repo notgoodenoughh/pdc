@@ -46,6 +46,14 @@
 {% if c.n %}<div><small>За выход × {{ c.n }}</small><b>{% if c.offer %}{{ c.per }}{% else %}{{ c.per|rub }}{% endif %}</b></div>
 {% elif not archive %}<a href="?month={% if c.upcoming %}{{ g.first|date:'Y-m-d' }}{% else %}{{ now|date:'Y-m-d' }}{% endif %}#calendar">Выбрать дни</a>{% endif %}</div>
 {% elif c.upcoming %}<small>Старт {{ g.first|date:"d.m" }}</small>{% endif %}
+{% if c.offer and c.left and not c.unconfirmed and not archive and not c.expired %}
+<details class="whatIf" hidden data-done="{{ c.done }}" data-target="{{ c.target }}" data-count="{{ c.n }}">
+<summary>Что если · вручения</summary>
+<label>Вручений за ближайший выход<input type="text" inputmode="numeric" autocomplete="off" placeholder="Например, 30"></label>
+<small>Счётчик не изменится.{% if not c.n %} В календаре нет выходов.{% endif %}</small>
+<output aria-live="polite"></output>
+</details>
+{% endif %}
 {% if c.n and c.left and not c.unconfirmed %}
 <details class="goalForecast"><summary>План и прогноз</summary>
 {% if c.projection != None %}

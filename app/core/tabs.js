@@ -1,13 +1,18 @@
-// В памяти этой вкладки только три стартовых экрана. Формы и фильтры открываются обычным способом.
+// В памяти вкладки остаются только снимки GET без пользовательского ввода.
 function quickTabs(){
   let panel=$('#tabPanel')
   if(!panel||!signed||!window.AbortController)return
   const paths=['/','/delivery/','/files/']
+  const delivery=['/delivery/','/delivery/goals/','/delivery/plans/','/delivery/parameters/']
+  const key=link=>link.pathname+link.search
+  const allowed=path=>paths.includes(path)||delivery.includes(path)||
+    /^\/delivery\/\?period=(day|week|month|all)&on=\d{4}-\d{2}-\d{2}$/.test(path)||
+    /^\/delivery\/goals\/\?month=\d{4}-\d{2}-\d{2}$/.test(path)
   const tabs=new Map(),requests=new Map()
   const version=$('script[src]').src
   const links=document.querySelectorAll('header nav a,.mobiletabs a')
   const ttl=60000
-  let active=location.pathname,visit=0,edited=false,stopped=false
+  let active=key(location),visit=0,edited=false,stopped=false
   const notice=document.createElement('div')
   notice.setAttribute('role','status')
   notice.className='tabNotice'
@@ -70,9 +75,13 @@ function quickTabs(){
     node.querySelectorAll(':scope > .notice').forEach(n=>n.remove())
     // Django каждый раз выдаёт другую маску CSRF. Для сравнения игнорируем только её.
     const signature=node.innerHTML.replace(/name="csrfmiddlewaretoken" value="[a-zA-Z0-9]+"/g,'')
-    return {node,signature,title:doc.title,at:Date.now()}
+    // У ещё не сохранённых настроек и пустых месяцев каждый GET создаёт новый UUID.
+    // Сравниваем содержимое формы, оставляя исходный токен внутри самого снимка.
+    const stable=signature.replace(/name="token" value="[a-f0-9-]{36}"/gi,'')
+    return {node,signature:stable,title:doc.title,at:Date.now()}
   }
   function remember(path,data){
+    if(!tabs.has(path)&&tabs.size>=10)tabs.delete(tabs.keys().next().value)
     tabs.set(path,data)
     const stamp=data.at
     setTimeout(()=>{if(tabs.get(path)?.at===stamp)tabs.delete(path)},ttl)
@@ -85,6 +94,7 @@ function quickTabs(){
     tabs.clear()
     for(const job of requests.values())job.controller.abort()
     requests.clear()
+    queue.clear()
     notice.textContent=''
   }
   function logout(){
@@ -113,9 +123,9 @@ function quickTabs(){
         if(controller.signal.aborted||stopped||document.hidden)return
         const doc=new DOMParser().parseFromString(html,'text/html')
         if(!doc.querySelector('#tabPanel')||doc.querySelector('script[src]')?.src!==version){
-          stopped=true
-          clear()
-          return
+          // Новая сборка. Сохраняем ввод до явного перехода.
+          tabs.clear()
+          return {reload:true}
         }
         const data=snapshot(doc)
         remember(path,data)
@@ -127,9 +137,30 @@ function quickTabs(){
     requests.set(path,{controller,result})
     return result
   }
+  let warming=0
+  const queue=new Set()
+  function prepare(){
+    if(!active.startsWith('/delivery/')||document.hidden||stopped||!navigator.onLine){queue.clear();return}
+    while(queue.size&&warming<2){
+      const path=queue.values().next().value
+      queue.delete(path)
+      if(path===active||tabs.has(path)||requests.has(path))continue
+      warming++
+      load(path).finally(()=>{warming--;prepare()})
+    }
+  }
+  function warmDelivery(){
+    if(!active.startsWith('/delivery/')||navigator.connection?.saveData||document.hidden||!navigator.onLine||stopped)return
+    const periods=Array.from(panel.querySelectorAll('.delivery .filter a'),key)
+      .filter(path=>allowed(path)&&!path.includes('period=all'))
+    queue.clear()
+    for(const path of [...delivery,...periods])queue.add(path)
+    prepare()
+  }
   function warm(){
     if(stopped||document.hidden||!navigator.onLine)return
     for(const path of paths)if(path!==active)load(path)
+    warmDelivery()
   }
   function show(path,data){
     box?.close()
@@ -142,10 +173,12 @@ function quickTabs(){
     active=path
     document.title=data.title
     for(const link of links){
-      if(link.pathname===path)link.setAttribute('aria-current','page')
+      if(link.pathname===(path.startsWith('/delivery/')?'/delivery/':path))link.setAttribute('aria-current','page')
       else link.removeAttribute('aria-current')
     }
     setupFiles()
+    setupDeliveryReport()
+    warmDelivery()
   }
   async function go(path,push){
     const id=++visit
@@ -166,6 +199,11 @@ function quickTabs(){
     if(id!==visit||stopped)return
     panel.removeAttribute('aria-busy')
     notice.textContent=''
+    if(fresh?.reload){
+      if(!edited)location.assign(path)
+      else notice.textContent='Версия обновлена. Сохраните изменения.'
+      return
+    }
     if(!ready){
       if(edited&&push)return
       if(fresh)open(fresh)
@@ -182,17 +220,17 @@ function quickTabs(){
     document.addEventListener(name,e=>{if(panel.contains(e.target))edited=true},true)
   }
   document.addEventListener('click',e=>{
-    const a=e.target.closest('header nav a,.mobiletabs a')
+    const a=e.target.closest('header nav a,.mobiletabs a,.delivery .tabs a,.delivery .filter a')
     if(!a||stopped||e.defaultPrevented||e.button!==0||e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||
-       !paths.includes(a.getAttribute('href'))||a.target||!navigator.onLine)return
+       a.origin!==location.origin||!allowed(key(a))||a.target||!navigator.onLine)return
     e.preventDefault()
     if($('#picker')?.disabled){notice.textContent='Дождитесь загрузки файла.';return}
-    go(a.pathname,a.pathname!==location.pathname)
+    go(key(a),key(a)!==key(location))
   })
   window.addEventListener('popstate',()=>{
-    if(location.pathname===active){visit++;panel.removeAttribute('aria-busy');notice.textContent='';return}
-    if(stopped||!paths.includes(location.pathname)||location.search||!navigator.onLine)location.reload()
-    else go(location.pathname,false)
+    if(key(location)===active){visit++;panel.removeAttribute('aria-busy');notice.textContent='';return}
+    if(stopped||!allowed(key(location))||!navigator.onLine)location.reload()
+    else go(key(location),false)
   })
   document.addEventListener('visibilitychange',()=>document.hidden?clear():warm())
   window.addEventListener('pagehide',()=>{draft=null;clear()})
@@ -203,8 +241,6 @@ function quickTabs(){
   document.querySelector('form[action="/logout/"]').addEventListener('submit',logout)
   warm()
 }
-quickTabs()
-
 // Делегирование сохраняет жесты и после быстрой замены главного экрана.
 function deliveryTabs(){
   function changed(root){
@@ -221,13 +257,16 @@ function deliveryTabs(){
   }
   let reset
   document.addEventListener('click',event=>{
-    const link=event.target.closest('.delivery .tabs a')
+    const link=event.target.closest('.delivery .tabs a, header nav a, .mobiletabs a')
     if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+    const root=$('main .delivery')
+    if(!root)return
     if(link.href===location.href){event.preventDefault();return}
-    if(changed(link.closest('.delivery'))&&!confirm('Есть несохранённые изменения. Перейти без сохранения?')){
+    if(changed(root)&&!confirm('Есть несохранённые изменения. Перейти без сохранения?')){
       event.preventDefault()
       return
     }
+    if(!link.closest('.delivery .tabs'))return
     // Ссылка открывается сразу. Подсветка сдвигается, пока загружается страница.
     const current=link.parentElement.querySelector('[aria-current]')
     if(!current||current===link)return
@@ -267,3 +306,90 @@ function deliveryTabs(){
   },{passive:true})
 }
 if(signed)deliveryTabs()
+quickTabs()
+setupDeliveryReport()
+
+// Таблица и карточки остаются рабочими и без JS. Денежные значения от сервера в копейках.
+function setupDeliveryReport(){
+  const list=$('.delivery .shiftList'),tools=list?.querySelector('.orderTools')
+  if(tools){
+    const rows=Array.from(list.querySelectorAll('a[data-total]'))
+    const [order,filter]=tools.querySelectorAll('select')
+    const note=tools.nextElementSibling
+    tools.hidden=false
+    tools.onchange=()=>{
+      const key=order.value==='day'?'date':order.value
+      const sorted=rows.slice().sort((a,b)=>{
+        const x=a.dataset[key],y=b.dataset[key]
+        if(!x||!y)return Number(!x)-Number(!y)
+        return BigInt(x)>BigInt(y)?-1:BigInt(x)<BigInt(y)?1:0
+      })
+      let count=0
+      for(const row of sorted){
+        const n=row.dataset.total
+        row.hidden=filter.value==='loss'?(!n||BigInt(n)>=0n):filter.value==='missing'?!!n:false
+        if(!row.hidden)count++
+        list.append(row)
+      }
+      note.hidden=filter.value==='any'
+      note.textContent='В списке '+count+' из '+rows.length+' · итоги за весь период'
+    }
+  }
+  const trend=$('.delivery .dayTrend')
+  if(trend)trend.ontoggle=()=>{
+    const bars=trend.querySelector('.bars')
+    if(!trend.open||!bars.hidden)return
+    const days=Array.from(trend.querySelectorAll('tr[data-total]'))
+    if(days.length<2)return
+    let high=0n,low=0n
+    for(const day of days){
+      const n=BigInt(day.dataset.total||0)
+      if(n>high)high=n
+      if(n<low)low=n
+    }
+    const scale=n=>Number(96n*n/(high-low||1n))
+    for(const row of days){
+      const n=BigInt(row.dataset.total||0),bar=document.createElement('span')
+      const h=Math.max(2,Math.abs(scale(n)))
+      bar.className=!row.dataset.total?'gap':n<0n?'loss':''
+      bar.style.height=h+'px'
+      bar.style.marginTop=Math.max(0,scale(high)-(n>0n?h:0))+'px'
+      bar.title=row.cells[0].textContent+' · '+row.cells[1].textContent
+      bars.append(bar)
+    }
+    bars.hidden=false
+  }
+  for(const block of document.querySelectorAll('.delivery .whatIf')){
+    block.hidden=false
+    const input=block.querySelector('input'),out=block.querySelector('output')
+    const {done,target,count}=block.dataset
+    const days=Number(count),left=Number(target)-Number(done)
+    input.oninput=()=>{
+      const raw=input.value.trim()
+      if(!raw){out.replaceChildren();return}
+      if(!/^\d{1,6}$/.test(raw)){out.textContent='Введите целое число от 0 до 999999';return}
+      const extra=Number(raw),remaining=Math.max(0,left-extra)
+      const add=(name,value)=>{
+        const row=document.createElement('div'),num=document.createElement('b')
+        row.className='line'
+        num.textContent=value
+        row.append(name,num)
+        out.append(row)
+      }
+      out.replaceChildren()
+      add('После выхода',(Number(done)+extra)+' из '+target)
+      if(!remaining)add('Порог','Достигнут')
+      else{
+        add('Останется',remaining)
+        if(days>1)add('Дальше за выход × '+(days-1),Math.ceil(remaining/(days-1)))
+        else add('Другие выходы','Не запланированы')
+      }
+      if(days>1){
+        const final=Number(done)+extra*days
+        add('Если по '+extra+' × '+days,final+' из '+target)
+        add('К сроку',final>=target?'Цель выполнена':'Не хватит '+(target-final))
+      }
+    }
+    input.oninput()
+  }
+}

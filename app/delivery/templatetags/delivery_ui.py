@@ -9,6 +9,11 @@ from ..progress import active_goals, cards, history_start
 register = template.Library()
 
 
+@register.filter
+def kopecks(value):
+    return "" if value is None else str(int(value * 100))
+
+
 def period_summary(history, first, today):
     rows = [row for row in history if row.item.day >= first]
     complete = [row for row in rows if row.result is not None]

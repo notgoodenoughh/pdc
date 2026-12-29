@@ -127,8 +127,12 @@ def shift(request, pk=None):
                   saved_on=saved_on, current_day=today())
 
 
+@transaction.atomic
 def defaults(request):
-    form = DefaultsForm(request.POST if request.method == "POST" else None, instance=parameters())
+    # Фоновая подготовка не создаёт запись. Первый POST сериализован с проверкой токена.
+    # Версия 0 зарезервирована для автозаполнения без участия владельца.
+    instance = Defaults.objects.filter(pk=1).first() or Defaults(tax_rate=D("8"), revision=1)
+    form = DefaultsForm(request.POST if request.method == "POST" else None, instance=instance)
     return editor(request, form, "Параметры новых смен", lambda _: url("home"), url("home"),
                   intro="Прошлые смены и сценарии сохранят свои параметры.")
 

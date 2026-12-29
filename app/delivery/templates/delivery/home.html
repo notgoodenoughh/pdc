@@ -46,9 +46,10 @@
 <div class="line">Без бонусов на тех же сменах<b>{{ s.without|rub }}</b></div>
 <div class="line">Влияние бонусов<b>{{ s.impact|rub }}</b></div>
 </details>
-<details><summary>Динамика по дням</summary>
+<details class="dayTrend"><summary>Динамика по дням</summary>
+<div class="bars scroll" aria-hidden="true" hidden></div>
 <div class="scroll"><table><thead><tr><th>Дата</th><th>Остаток</th><th>За час</th></tr></thead><tbody>
-{% for day,result,hourly in s.daily %}<tr><td><a href="?period=day&on={{ day|date:'Y-m-d' }}">{{ day|date:"d.m.Y" }}</a></td><td>{{ result|rub }}</td><td>{{ hourly|rub }}</td></tr>{% endfor %}
+{% for day,result,hourly in s.daily %}<tr data-total="{{ result|kopecks }}"><td><a href="?period=day&on={{ day|date:'Y-m-d' }}">{{ day|date:"d.m.Y" }}</a></td><td>{{ result|rub }}</td><td>{{ hourly|rub }}</td></tr>{% endfor %}
 </tbody></table></div><small>Для ставки нужны итог и время.</small></details>
 <details><summary>Движение денег · {% if s.cash_estimated %}≈ {% endif %}{{ s.movement|rub }}</summary>
 <p>По датам смен и оплат, без расчётного топлива и износа.</p>
@@ -57,8 +58,12 @@
 <div class="line">Отдельные платежи<b>{{ s.paid|rub }}</b></div>
 </details></section>
 {% endif %}{% endwith %}{% endif %}
-<section><h2>Смены</h2>
-{% for r in rows %}<a class="line" href="{% url 'delivery:detail' r.item.pk %}">
+<section class="shiftList"><h2>Смены</h2>
+{% if rows|length > 1 %}<div class="orderTools" hidden>
+<select aria-label="Сортировка смен"><option value="day">Сначала новые</option><option value="total">По остатку</option><option value="rate">По ставке в час</option></select>
+<select aria-label="Показать смены"><option value="any">Все смены</option><option value="loss">Убыточные</option><option value="missing">Без итога</option></select>
+</div><small role="status" hidden></small>{% endif %}
+{% for r in rows %}<a class="line" data-date="{{ r.item.day|date:'Ymd' }}" data-total="{{ r.result|kopecks }}" data-rate="{{ r.hourly|kopecks }}" href="{% url 'delivery:detail' r.item.pk %}">
 <span>{{ r.item.day|date:"d.m.Y" }} · № {{ r.item.pk }}<small>{{ r.minutes|clock }} · {{ r.km|num }} км · заказов {{ r.orders|default_if_none:"—" }}</small></span>
 <b {% if r.result < 0 %}class="loss"{% endif %}>{% if r.result == None %}Черновик{% else %}{{ r.result|rub }}{% endif %}
 <small>{% if r.estimated %}≈ {% endif %}{{ r.hourly|rub }}/ч</small></b></a>

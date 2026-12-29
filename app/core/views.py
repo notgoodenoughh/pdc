@@ -26,7 +26,12 @@ from .models import LoginWindow, Workspace
 def navigation(request):
     from .assets import urls
     from .extra import pulse
-    quick = request.method == "GET" and not request.GET and request.path in ("/", "/delivery/", "/files/")
+    standard = not request.GET and request.path in (
+        "/", "/files/", "/delivery/", "/delivery/goals/", "/delivery/plans/", "/delivery/parameters/")
+    period = (request.path == "/delivery/" and set(request.GET) == {"period", "on"}
+              and request.GET["period"] in ("day", "week", "month", "all"))
+    calendar = request.path == "/delivery/goals/" and set(request.GET) == {"month"}
+    quick = request.method == "GET" and (standard or period or calendar)
     return {"quick_tab": quick, "pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
                         for _, prefix, label in settings.MODULES]}
 

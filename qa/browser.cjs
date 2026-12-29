@@ -39,6 +39,24 @@ await page.click('button')
 await page.waitForSelector('.desk .notes')
 }
 await enter()
+if(process.argv.includes('--latency')){
+  await page.route('**/delivery/**',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,300))
+    await route.continue()
+  })
+  await page.goto(url+'/delivery/')
+  await page.waitForTimeout(1400)
+  for(const name of ['Цели','Сценарии','Параметры','Смены','Неделя','День','Месяц']){
+    const selector=['Неделя','День','Месяц'].includes(name)?'.delivery .filter a':'.delivery .tabs a'
+    const a=page.locator(selector).filter({hasText:name}).first()
+    await a.waitFor()
+    const t=Date.now()
+    await a.evaluate(el=>el.click())
+    await page.locator(selector+'[aria-current]').filter({hasText:name}).waitFor()
+    console.log(name, Date.now()-t)
+  }
+  return
+}
 if(process.argv.includes('--goals'))return require('./goals.cjs')(page,url,manage,iphone)
 if(process.argv.includes('--header'))return require('./header.cjs')(page,url)
 assert((await page.innerText('.range-m')).includes('пока нет смен'))

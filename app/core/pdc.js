@@ -416,6 +416,36 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()})
 setInterval(()=>{if(!document.hidden)flush()},30000)
 flush()
 
+// Мгновенная оценка только для дневного итога после удержаний.
+// Все вычисления в целых единицах, округление пополам от нуля.
+function estimateShift(form,minutes){
+  const fields=form.elements
+  if(fields.basis.value!=='net'||!fields.amount.value||typeof BigInt!=='function')return
+  const read=(key,digits=2)=>{
+    const text=fields[key].value.trim().replace(',','.')
+    if(!text)return null
+    if(!/^\d{1,10}(\.\d+)?$/.test(text))throw Error()
+    const [whole,fraction='']=text.split('.')
+    if(fraction.length>digits)throw Error()
+    return BigInt(whole+fraction.padEnd(digits,'0'))
+  }
+  const round=(n,d)=>n<0n?-round(-n,d):(n+d/2n)/d
+  const rub=n=>(n<0n?'-':'')+String((n<0n?-n:n)/100n)+
+    (n%100n?','+String((n<0n?-n:n)%100n).padStart(2,'0'):'')+' ₽'
+  try{
+    const net=read('amount'),extra=read('extra'),fee=read('withdrawal'),percent=read('withdrawal_rate')
+    const km=read('km'),litres=read('litres',3),burn=read('burn'),price=read('price')
+    if(net===null||read('bonus')>net||percent>10000n)return
+    if(!fields.zero_costs.checked&&(extra===null||(fee===null&&percent===null)))return
+    const used=litres!==null?litres*1000n:km===0n?0n:km!==null&&burn!==null?km*burn:null
+    if(used===null||(used!==0n&&price===null))return
+    const result=net-(extra??0n)-(fee??round(net*(percent??0n),10000n))-round(used*(price??0n),1000000n)
+    $('#balance').textContent=rub(result)
+    if(minutes)$('#hourly').textContent=rub(round(result*60n,BigInt(minutes)))
+    return true
+  }catch{return false}
+}
+
 function setupShift(times){
   const form=times.closest('form'),day=form.elements.day
   const list=times.querySelector('.intervals'),copy=times.querySelector('.copyTime')
@@ -470,6 +500,7 @@ function setupShift(times){
     }
     output.textContent=first===null?'':Math.floor(total/60)+' ч '+String(total%60).padStart(2,'0')+' мин'+(overnight?' · +1 день':'')
     copy.hidden=first!==null||!previous.length||!!form.elements.minutes?.value
+    return total
   }
   times.querySelector('.addTime').onclick=()=>{const row=add();inputs(row)[0].focus();changed()}
   list.onclick=e=>{
@@ -524,7 +555,7 @@ function setupShift(times){
     })
   }
   function changed(){
-    elapsed()
+    const minutes=elapsed()
     if(!main)return
     clearTimeout(timer)
     const id=++seq
@@ -534,6 +565,8 @@ function setupShift(times){
     $('#balance').textContent=$('#hourly').textContent='—'
     hint.textContent=''
     if(!day.value){week({});return}
+    const local=estimateShift(form,minutes)
+    if(local)hint.textContent='Предварительно · сверяем'
     if(showWeek&&$('#week').dataset.day!==day.value){
       $('#week').dataset.day=day.value
       week({})
@@ -553,13 +586,14 @@ function setupShift(times){
         previous=p.previous||[]
         copy.textContent='Как '+(p.previous_day||'')
         elapsed()
-        if(!p.valid){hint.textContent='Проверьте введённые данные';return}
+        hint.textContent=''
+        if(!p.valid){$('#balance').textContent=$('#hourly').textContent='—';hint.textContent='Проверьте введённые данные';return}
         const rub=n=>n==='—'?n:n+' ₽'
         $('#balance').textContent=rub(p.balance)
         $('#hourly').textContent=rub(p.hourly)
         if(p.balance==='—')hint.textContent='Для остатка нужны итог и данные о расходах'
         else if(p.estimated)hint.textContent='Расчётная сумма'
-      }catch{if(id===seq)hint.textContent='Предпросмотр недоступен'}
+      }catch{if(id===seq)hint.textContent=local?'Оценка на телефоне · нет подтверждения':'Предпросмотр недоступен'}
     },260)
   }
   if(main){
@@ -684,9 +718,9 @@ for(const form of document.querySelectorAll('form[data-process]')){
 }
 
 // При смене месяца меняется только календарь. Черновики не уходят в URL и кэш.
-const calendarPanel=$('#calendar')
-if(calendarPanel&&$('#schedule')){
-  calendarPanel.addEventListener('submit',async event=>{
+{
+  document.addEventListener('submit',async event=>{
+    if(event.target.id!=='schedule')return
     const button=event.submitter
     if(!button||button.name!=='browse')return
     event.preventDefault()
