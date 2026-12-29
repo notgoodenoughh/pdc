@@ -4,7 +4,7 @@
 <p>{{ r.minutes|clock }} · {{ r.km|num }} км · заказов {{ r.orders|default_if_none:"—" }} {% if r.item.handoffs != None %}· вручений {{ r.item.handoffs }}{% endif %} {% if r.item.archived %}· В архиве{% endif %}</p>
 {% if r.item.interval_text %}<p>{{ r.item.interval_text }}</p>{% endif %}
 <div class="metric"><small>После топлива и расходов{% if r.estimated %} · оценка{% endif %}</small><strong>{{ r.result|rub }}</strong></div>
-{% if r.result == None %}<p class="notice">Черновик. Для итога нужны {% if r.net == None %}доход после удержаний · {% endif %}{% if r.fuel == None %}данные о топливе · {% endif %}{% if r.fee == None %}вывод · {% endif %}{% if r.item.extra == None %}прочие расходы{% endif %}. Если расходов нет, укажите нули в разделе «Бонусы и расходы».</p>{% endif %}
+{% if r.result == None %}<p class="notice">Черновик · уточните {% if r.net == None %}доход после удержаний · {% endif %}{% if r.fuel == None %}данные о топливе · {% endif %}{% if r.fee == None %}вывод · {% endif %}{% if r.item.extra == None %}прочие расходы{% endif %}.</p>{% endif %}
 <p>{{ r.item.get_basis_display }} · {{ r.amount|rub }}</p>
 <div class="line">После комиссий и налога<b>{{ r.net|rub }}</b></div>
 <div class="line">Вывод{% if r.item.withdrawal == None and r.fee != None %} (оценка){% endif %}<b>{{ r.fee|rub }}</b></div>
@@ -21,7 +21,7 @@
 <div class="line">Бонус в итоге<b>{{ r.bonus|rub }}</b></div>
 <div class="line">Ожидается, не учтено<b>{{ r.item.pending|rub }}</b></div>
 <div class="line">Остаток без бонуса<b>{{ r.without|rub }}</b></div>
-<p>Фиксированные удержания при сравнении не меняются. Прочерк означает, что данных нет.</p></details>
+<p>Фиксированные удержания одинаковы.</p></details>
 {% if r.item.comment %}<pre>{{ r.item.comment }}</pre>{% endif %}
 <div class="actions"><a href="{% url 'delivery:home' %}?period=month&on={{ r.item.day|date:'Y-m-d' }}">К отчёту за месяц</a>
 <form method="post" action="{% url 'delivery:archive' 'shift' r.item.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ r.item.revision }}"><button class="plain">{% if r.item.archived %}Вернуть{% else %}В архив{% endif %}</button></form></div></section></div>{% endblock %}

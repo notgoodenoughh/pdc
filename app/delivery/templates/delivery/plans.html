@@ -1,10 +1,10 @@
 {% extends "delivery/layout.html" %}{% load delivery_ui %}
 {% block body %}
 <section><h2>Сравнение сценариев</h2>
-<p>Прогноз не меняет смены. Чтобы сравнить графики, создайте копию сценария.</p>
+
 <div class="actions"><a class="btn" href="{% url 'delivery:plan' %}">Создать</a><a class="btn secondary" href="{% url 'delivery:plan' %}?history=1">Из истории</a></div>
 {% if rows|length > 1 %}<form method="get" class="actions">
-<label for="base">Сравнить остаток за период с</label>
+<label for="base">Базовый сценарий</label>
 <select id="base" name="base">{% for r in rows %}<option value="{{ r.item.pk|stringformat:'d' }}"{% if r == baseline %} selected{% endif %}>{{ r.item.name }} · № {{ r.item.pk }}</option>{% endfor %}</select>
 <button>Сравнить</button>{% if baseline %}<a href="{% url 'delivery:plans' %}">Сбросить</a>{% endif %}</form>{% endif %}
 {% if rows %}<div class="scroll"><table>
@@ -20,14 +20,14 @@
 <div class="line">Остаток за период<b>{{ r.sum_result|rub }}</b></div>
 {% if baseline and r != baseline %}<div class="line">Разница с «{{ baseline.item.name }}»<b><span class="money">{% if r.delta > 0 %}+{% endif %}{{ r.delta|rub }}</span></b></div>{% endif %}
 <div class="line">Экономическая прибыль<b>{{ r.sum_profit|rub }}</b></div>
-{% if r.result == None %}<p class="notice">Не хватает данных для прогноза. Проверьте комиссии, налог, вывод, расходы и топливо.</p>{% endif %}
-<details><summary>Минимальный итог Яндекс Про за смену</summary>
-<small>После налога и комиссий, до вывода. Включает топливо и прочие расходы.</small>
+{% if r.result == None %}<p class="notice">Для прогноза уточните удержания и расходы.</p>{% endif %}
+<details><summary>Минимум за смену</summary>
+<small>Итог Яндекс Про до вывода.</small>
 <div class="line">Покрыть расходы<b>{{ r.thresholds.base|rub }}</b></div>
 <div class="line">Включая износ<b>{{ r.thresholds.wear|rub }}</b></div>
 {% if r.item.desired != None %}<div class="line"><span>Для {{ r.item.desired|rub }}/ч до износа</span><b>{{ r.thresholds.target|rub }}</b></div>
 <div class="line">Та же цель после износа<b>{{ r.thresholds.full|rub }}</b></div>{% endif %}
-<small>Для расчёта нужны топливо, прочие расходы и условия вывода. Для резерва задайте пробег и износ, для цели — время и ₽/ч. При выводе 100% цель может быть недостижима.</small></details>
+{% if r.thresholds.base == None %}<small>Уточните топливо, расходы и комиссию вывода.</small>{% endif %}</details>
 {% if r.item.goal != None %}<div class="line">Цель · {{ r.item.goal|rub }}<b>Разница {{ r.gap|rub }}</b></div>
 <p>{% if r.required != None %}Смен для цели · {{ r.required|num }}{% elif r.result != None %}При таком остатке положительная цель недостижима.{% endif %}</p>{% endif %}
 <div class="actions"><a href="{% url 'delivery:edit_plan' r.item.pk %}">Изменить</a><a href="{% url 'delivery:plan' %}?copy={{ r.item.pk }}">Создать копию</a></div></section>{% endfor %}

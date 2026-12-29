@@ -21,3 +21,6 @@ html:has(.paper){background:#f4f5f2;color:#1b2227;--green:#00695c;--line:#dedfda
 html:has(.paper){background:#101615;color:#f8f8f9;--sheet:#1b2523;--line:#2e3936;--green:#67d8b8;--muted:#a6adb7;--wash:#24262a}
 }
 @media(prefers-reduced-motion:no-preference){.paper :is(button,.btn){transition:transform 130ms ease}.paper :is(button,.btn):active{transform:scale(.97)}}
+.paper :is(h1,h2,h3){text-wrap:balance}
+.paper .explain summary{min-height:44px;line-height:1.4;padding:11px 0;color:var(--green);font-size:15px;font-weight:600;cursor:pointer}
+.paper .explain p{color:var(--muted);font-size:15px;text-wrap:pretty;margin:4px 0 12px}

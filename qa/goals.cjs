@@ -1,0 +1,38 @@
+const assert=require("node:assert/strict")
+module.exports=async function goals(page,url,manage,iphone){
+  const tap=selector=>page.locator(selector)[iphone?'tap':'click']()
+  manage("shell","-c",`from delivery.models import Goal,Schedule,Shift
+from core.dates import today
+from datetime import timedelta
+now=today()
+days=[now+timedelta(days=n) for n in range(1,5)]
+Goal.objects.create(kind="offer",first=now-timedelta(days=2),last=days[-1],target=115,
+                    amount=14000,confirmed=17,checked=now-timedelta(days=1))
+Shift.objects.create(day=now,orders=9,amount=2250,minutes=240)
+for month in {d.replace(day=1) for d in days}:
+    Schedule.objects.create(month=month,days=[d.isoformat() for d in days if d.month==month.month])
+`)
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(url+'/delivery/goals/')
+  assert((await page.innerText('.progressHead')).includes('17 из 115'))
+  await page.fill('.counter input[name=confirmed]','27')
+  await tap('.counter button')
+  await page.waitForSelector('.progressHead strong:has-text("27 из 115")')
+  assert.deepEqual(await page.locator('.goalPlan b').allTextContents(),['88','22'])
+  await page.goto(url+'/delivery/goals/')
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    for(const width of [320,390,430,1280]){
+      await page.setViewportSize({width,height:844})
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      const size=await page.locator('.counter button').boundingBox()
+      assert(size.height>=44 && size.y<680)
+      if(width===390)await page.screenshot({path:'private/goals-'+(iphone?'wk':'chrome')+'-'+colorScheme+'.png'})
+    }
+  }
+  await tap('.goalForecast summary')
+  assert.equal(await page.locator('.goalForecast .line:has-text("22 вруч.")').count(),4)
+  await page.goto(url+'/')
+  assert((await page.innerText('.pair')).includes('22 вруч.'))
+  console.log('PASS running total, planned handoffs, dashboard, light and dark')
+}

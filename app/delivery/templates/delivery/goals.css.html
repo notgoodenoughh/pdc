@@ -1,0 +1,45 @@
+.goalpage{max-width:680px;margin:auto;font-variant-numeric:tabular-nums;display:flow-root}
+.goalpage h2{margin:0;font-size:19px;letter-spacing:-.02em}
+.goalpage .row{gap:6px}.goalpage .row small{width:auto}
+.goalpage a,.goalpage summary{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:15px}
+.goalpage a{justify-content:center}
+.goalpage .createGoal{float:right;border:0;margin:0 0 8px;max-width:100%}
+.goalpage .createGoal[open]{float:none}
+.goalpage .createGoal[open]+.toCalendar{display:none}
+.goalpage .createGoal summary{padding:0 4px;cursor:pointer}
+.goalpage summary::marker{content:""}.goalpage summary::-webkit-details-marker{display:none}
+.goalKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.goalKinds a{padding:4px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;text-align:center}
+.goalpage section{clear:both;scroll-margin-top:12px;padding:clamp(16px,4vw,24px);margin:0 0 14px}
+.goalpage .meter{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin:9px 0 7px}
+.goalpage .meter div{height:100%;background:#229879;border-radius:inherit}
+.goalpage .progressHead{display:flex;align-items:baseline;gap:12px;justify-content:space-between;margin-top:16px}
+.progressHead strong{font-size:clamp(21px,5vw,27px);line-height:1.17;letter-spacing:-.035em}
+.progressHead>span{font-size:15px;font-weight:650;color:var(--green)}
+.goalpage .counter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:16px 0 0;align-items:center}
+.goalpage .counter input,.goalpage .counter button{margin:0;min-width:0;width:100%;min-height:46px;font-size:16px;padding:10px 12px}
+.goalpage .counter input::placeholder{color:var(--muted);opacity:1}
+.goalpage .counter input[type=number]{appearance:textfield}
+.goalpage .counter input::-webkit-inner-spin-button,.goalpage .counter input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.goalpage .counterLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.counterErrors{grid-column:1/-1}
+.goalPlan{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.goalPlan>div+div{padding-left:14px;border-left:1px solid var(--line)}
+.goalPlan b,.goalState{display:block;font-size:20px;letter-spacing:-.02em}
+.goalState{margin-top:16px;color:var(--green)}
+.goalpage .goalForecast{margin:14px 0 -12px}
+.goalpage .goalForecast summary{display:flex;justify-content:space-between;padding:6px 0}
+.goalForecast summary:after{content:"＋"}.goalForecast[open] summary:after{content:"−"}
+.goalForecast[open]{padding-bottom:12px}
+.goalpage .goalHelp{border:0;margin:0;font-size:15px;max-width:100%}
+.goalpage .goalHelp p{color:var(--muted);text-wrap:pretty}
+.goalpage .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:8px 0 14px}
+#calendar a{min-width:44px;font-size:21px}
+.calendar label{position:relative;cursor:pointer}
+.calendar label input[type=checkbox]{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.calendar b{display:block;line-height:44px;border-radius:12px;font-weight:500}
+.calendar input:checked+b{background:#105e56;color:white;font-weight:700}
+.calendar input:focus-visible+b{outline:2px solid #d88a26}
+.calendar .today{text-decoration:underline;text-underline-offset:5px}
+.goalpage .tiny{font-size:14px}.goalpage .notice{margin:10px 0}
+@media(max-width:365px){.goalpage .counter button,.goalpage .counter input{padding:10px 7px}.goalKinds a{font-size:13px}}

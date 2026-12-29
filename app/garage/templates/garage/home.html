@@ -11,16 +11,16 @@
 {% if e.kind == "fuel" %}<small>{{ e.litres|num:6 }} л{% if e.full %} · полный бак{% endif %}{% if e.price != None %} · {{ e.price|rub }}/л{% endif %}</small>{% endif %}
 {% if e.note %}<p>{{ e.note|truncatechars:100 }}</p>{% endif %}
 {% if not e.settled and e.due or not e.settled and e.next_km %}<small>Напомнить {% if e.due %}{{ e.due|date:"d.m.Y" }}{% endif %}{% if e.next_km %} · {{ e.next_km }} км{% endif %}</small>{% endif %}</div><b>{{ e.paid|rub }}</b></a>
-{% empty %}<p>Внесите первую заправку или запись об обслуживании. Чек не обязателен.</p>{% endfor %}</section>
+{% empty %}<p>Заправку можно добавить без чека.</p>{% endfor %}</section>
 <aside class="card side"><h2>С начала учёта</h2><p>Одометр · {{ stats.km|default_if_none:"—" }} км</p>
 <p>Пройдено · {{ stats.distance|default_if_none:"—" }} км</p>
 {% if stats.known and not stats.inconsistent %}<p>Доставка · {{ stats.work }} км<br>Личные · {{ stats.personal }} км</p>{% endif %}
 {% if stats.unknown %}<p>Не распределено · {{ stats.unknown }} км</p>{% endif %}
-{% if stats.bad_split %}<p class="error">Для разбивки проверьте начальный пробег и километры доставки.</p>{% endif %}
+{% if stats.bad_split %}<p class="error">Сверьте пробег и километры доставки.</p>{% endif %}
 <p>Оплачено по записям · {% if stats.paid == None %}Нет данных{% else %}{{ stats.paid|rub }}{% endif %}</p><p>Из них топливо · {% if stats.fuel == None %}Нет данных{% else %}{{ stats.fuel|rub }}{% endif %}</p>
 {% if stats.missing_paid %}<small>Без суммы · {{ stats.missing_paid }}. Итог только по известным оплатам.</small>{% endif %}
 <p>Оплачено на км · {% if stats.cost == None %}Нет данных{% else %}{{ stats.cost|rub }}{% endif %}</p>
 <p>Расход · {{ stats.burn|num }} л/100 км</p>
-<small>Последний интервал между полными баками с показаниями одометра. Нужны литры всех заправок внутри интервала.</small>
+<details class="explain"><summary>Расчёт расхода</summary><p>Между двумя последними полными баками нужны показания одометра и литры всех заправок.</p></details>
 {% if stats.inconsistent %}<p class="error">Проверьте последовательность пробега.</p>{% endif %}
-<a href="{% url 'desk:memo' %}">Добавить файл из Obsidian</a></aside></div>{% endblock %}
+<a href="{% url 'desk:memo' %}">Прикрепить заметку</a></aside></div>{% endblock %}

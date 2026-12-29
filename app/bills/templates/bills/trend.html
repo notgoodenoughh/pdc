@@ -14,7 +14,7 @@
 <strong>{% if result.change != None %}{{ result.change|rub }}{% else %}Нет пары остатков{% endif %}</strong>
 Внесено по кредитам и Сплиту · {{ result.paid|rub }}
 {% if result.unknown %}<small>Раздел не подтверждён · {{ result.unknown|rub }}</small>{% endif %}</div>
-<p class="foot">Сравниваем последние подтверждения к каждой дате. Платежи считаем со следующего дня после первой даты по вторую включительно. Если нового остатка нет, изменение неизвестно.</p>
+<details class="explain"><summary>Как сравниваем</summary><p>Берём последний подтверждённый остаток на каждую дату. Для снижения нужен новый остаток. Взносы считаем со следующего дня после первой даты по вторую включительно.</p></details>
 {% for row in result.items %}<section>
 <a href="/bills/{{ row.loan.pk }}/">{{ row.name|default:row.loan.name }}</a>
 <div class="duo">

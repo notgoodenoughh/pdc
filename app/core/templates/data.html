@@ -1,18 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Данные{% endblock %}
-{% block content %}<div class="narrow"><h1>Данные</h1>
-{% if vault %}<section id="vault"><h2>Автокопия POCO на GitHub</h2>
+{% block content %}
+<style>
+.exports .dataset{display:flex;align-items:center;gap:12px;min-height:54px;border-top:1px solid var(--line)}
+.dataset span{margin-right:auto;min-width:0}
+.dataset a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-weight:600}
+</style>
+<div class="narrow"><h1>Данные</h1>
+{% if vault %}<section id="vault"><div class="row"><h2>Автокопия · GitHub</h2><a href="/system/">Статус →</a></div>
 {% if vault.warning %}<p role="alert" class="notice error">{{ vault.warning }}</p>{% endif %}
-{% if vault.date %}<p>Последний подтверждённый снимок от {{ vault.date }} по времени пространства.</p>{% endif %}
-<p>Учитывается только автоматическая отправка с POCO. Предупреждение появляется через 25 часов после создания снимка или при ошибке.</p>
-{% if vault.warning %}<p>Проверьте интернет на POCO и службу pdc-vault. Локальная копия останется на телефоне и не заменит внешнюю.</p>{% endif %}</section>{% endif %}
-<section><h2>Экспорт</h2><p>Скачайте блокнот и настройки пространства. Пароль и сеансы в файл не входят.</p>
-<div class="actions"><a class="btn" href="{% url 'export' 'json' %}">Скачать JSON</a><a class="btn secondary" href="{% url 'export' 'csv' %}">Скачать CSV</a></div>
-{% for href,label in modules %}{% if href == "/delivery/" %}<div class="actions"><a href="{{ href }}export/json/">Доставка · JSON</a><a href="{{ href }}export/csv/">Смены · CSV</a></div>{% endif %}{% endfor %}</section>
-<section><h2>Обязательства</h2><a href="/bills/export/">Кредиты и платежи · JSON</a></section>
-<section><h2>Дела и автомобиль</h2><a href="/organizer.json">Скачать JSON</a><p>Оригиналы вложений доступны во входящих и полной копии базы.</p></section>
+{% if vault.date %}<small>Снимок от {{ vault.date }}</small>{% endif %}
+{% if vault.warning %}<p>Проверьте интернет на POCO и службу pdc-vault. Локальная копия не заменяет внешнюю.</p>{% endif %}</section>{% endif %}
+<section class="exports"><h2>Экспорт</h2>
+<div class="dataset"><span>Блокнот и настройки</span><a aria-label="Блокнот и настройки, JSON" href="{% url 'export' 'json' %}">JSON</a><a aria-label="Блокнот и настройки, CSV" href="{% url 'export' 'csv' %}">CSV</a></div>
+{% for href,label in modules %}{% if href == "/delivery/" %}<div class="dataset"><span>Доставка</span><a aria-label="Доставка, JSON" href="{{ href }}export/json/">JSON</a><a aria-label="Смены, CSV" href="{{ href }}export/csv/">CSV</a></div>{% endif %}{% endfor %}
+<div class="dataset"><span>Кредиты и платежи</span><a href="/bills/export/" aria-label="Кредиты и платежи, JSON">JSON</a></div>
+<div class="dataset"><span>Дела и автомобиль</span><a href="/organizer.json" aria-label="Дела и автомобиль, JSON">JSON</a></div>
+<details class="explain"><summary>Что входит в выгрузку</summary>
+<p>JSON доставки содержит смены, цели и сценарии. В CSV только смены. Пароль, сеансы и сами вложения в экспорт не входят.</p></details></section>
 <section class="stack"><h2>Локальная копия</h2>
-<p>База и папка objects с файлами хранятся на этом же устройстве без шифрования. Копия содержит данные входа и сеансов. Не передавайте её другим людям.</p>
-{% if latest %}<p>Последняя копия (UTC)<br><strong>{{ latest.name }}</strong></p>{% else %}<p>Копий пока нет.</p>{% endif %}
+{% if latest %}<small>Последняя (UTC)<br><strong>{{ latest.name }}</strong></small>{% endif %}
+<p>База и файлы хранятся здесь без шифрования. В копии есть данные входа и сеансов. Не передавайте её другим.</p>
 <form method="post" action="{% url 'backup' %}">{% csrf_token %}<button>Создать копию</button></form>
 </section></div>{% endblock %}

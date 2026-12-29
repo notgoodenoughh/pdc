@@ -67,7 +67,7 @@ class Shift(Trip, Terms):
 
     @property
     def goal_count(self):
-        return self.orders if self.handoffs is None else self.handoffs
+        return self.handoffs
 
     @property
     def intervals(self):

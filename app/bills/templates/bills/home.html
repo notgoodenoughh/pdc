@@ -19,10 +19,10 @@
 <section><details><summary>За {{ start|date:"Y" }} год</summary>
 <div class="duo"><div><small>Осталось по плану</small><b>{{ year_plan|rub }}</b></div><div><small>Оплачено</small><b>{{ year_paid|rub }}</b></div></div>
 {% if unknown_year %}<p>Раздел не подтверждён · в сумме за год {{ unknown_year|rub }}</p>{% endif %}
-<p class="foot">Слева план, справа оплаты по фактической дате. Задачи в суммы не входят.</p>
+<div class="months"><span></span><small>План</small><small>Оплачено</small></div>
 {% for m in year %}<a class="months" href="?scope={{ scope }}&month={{ m.day|date:'Y-m' }}" {% if m.day == start %}aria-current="date"{% endif %}><span>{{ m.day|date:"M"|capfirst }}</span>{{ m.planned|rub }}{{ m.paid|rub }}</a>{% endfor %}</details></section>
 <section><h2>Открытые обязательства</h2>
-{% for b in bills %}<a class="line" href="/bills/{{ b.pk }}/"><div>{{ b.name }}<small>{{ b.get_scope_display }} · {{ b.get_kind_display }}</small>{% if b.end %}<small>До {{ b.end|date:"d.m.Y" }}</small>{% endif %}</div><div>{{ b.next_amount|rub }}<small {% if b.due < today %}class="late"{% endif %}>{{ b.due|date:"d.m.Y" }}</small></div></a>{% empty %}<p class="foot">Добавьте кредит, подписку или разовый платёж.</p>{% endfor %}</section>
+{% for b in bills %}<a class="line" href="/bills/{{ b.pk }}/"><div>{{ b.name }}<small>{{ b.get_scope_display }} · {{ b.get_kind_display }}</small>{% if b.end %}<small>До {{ b.end|date:"d.m.Y" }}</small>{% endif %}</div><div>{{ b.next_amount|rub }}<small {% if b.due < today %}class="late"{% endif %}>{{ b.due|date:"d.m.Y" }}</small></div></a>{% empty %}<p class="foot">Пока нет обязательств.</p>{% endfor %}</section>
 <section id="addBill"><h2>Добавить</h2><div class="duo choices">{% for kind,label in kinds %}<a href="/bills/new/{{ kind }}/?scope={{ scope }}">{{ label }}</a>{% endfor %}</div></section>
 {% if closed %}<section><details><summary>Закрытые</summary>{% for b in closed %}<a href="/bills/{{ b.pk }}/">{{ b.name }}</a>{% endfor %}</details></section>{% endif %}
 <a href="/bills/export/">Скачать все записи · JSON</a>

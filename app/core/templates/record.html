@@ -5,7 +5,7 @@
 <form method="post" class="journal" enctype="multipart/form-data"{% if not form.instance.pk and not request.GET.memo %} data-capture="{{ kind }}"{% endif %}>{% csrf_token %}
 {% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}{{ form.non_field_errors }}
 {% if kind == "memo" and form.instance.pk and form.instance.filename %}<a href="{% url 'desk:file' form.instance.pk %}">Скачать · {{ form.instance.filename }}</a>{% endif %}
-{% if kind == "car" %}<p>Достаточно того, что знаете. Пробег после начала учёта добавляйте в журнал.</p>{% endif %}
+{% if kind == "car" %}<p>Новый пробег вносите в журнал.</p>{% endif %}
 {% for f in form.visible_fields %}
 {% if f.name == "litres" %}<div id="fillup">{% endif %}
 {% if f.name == "work_km" %}<details {% if form.errors or form.instance.work_km != None %}open{% endif %}><summary>Разделить пробег</summary>{% endif %}
@@ -15,7 +15,7 @@
 {% if f.name == "full" %}</div>{% endif %}
 {% endfor %}
 {% if kind == "car" or kind == "car-entry" %}</details>{% endif %}
-{% if kind == "memo" %}<small>Заметка Obsidian из .md откроется как текст. Оригинал сохранится целиком. Для вложений нужна связь.</small>{% endif %}
-{% if kind == "car-entry" %}<small>В журнале авто. Не дублируйте расход в смене.</small>{% endif %}
+{% if kind == "memo" %}<small>Для вложений нужна связь. Оригинал сохраняется.</small>{% endif %}
+{% if kind == "car-entry" %}<small>Не дублируйте расход в смене.</small>{% endif %}
 <button>Сохранить</button>
 </form></section>{% endblock %}

@@ -130,8 +130,7 @@ def shift(request, pk=None):
 def defaults(request):
     form = DefaultsForm(request.POST if request.method == "POST" else None, instance=parameters())
     return editor(request, form, "Параметры новых смен", lambda _: url("home"), url("home"),
-                  intro="Изменения не затронут историю и сохранённые сценарии. "
-                        "По умолчанию налог уже вычтен. Ставка нужна только для дохода до налога.")
+                  intro="Прошлые смены и сценарии сохранят свои параметры.")
 
 
 def payment(request, pk=None):
@@ -140,8 +139,7 @@ def payment(request, pk=None):
                        initial={} if pk else {"day": today()})
     return editor(request, form, "Отдельный платёж",
                   lambda p: url("home") + "?period=month&on=" + p.day.isoformat(), url("home"),
-                  intro="Только для движения денег. Не повторяйте здесь удержанные суммы "
-                        "и расходы, уже записанные в смене.")
+                  intro="Не дублируйте расходы и удержания из смены.")
 
 
 @require_POST
@@ -237,8 +235,7 @@ def plan(request, pk=None):
         initial["name"] = ("Копия · " + source.name)[:80]
     form = ScenarioForm(request.POST if request.method == "POST" else None, instance=instance, initial=initial)
     return editor(request, form, "Сценарий", lambda _: url("plans"), url("plans"),
-                  intro=" ".join(coverage) + " Все суммы за одну смену. Ставка за заказ заменяет базовый заработок. "
-                        "Изменение в процентах применяется до добавления бонуса. Цель сравнивается с остатком после топлива.")
+                  intro=" ".join(coverage), scenario_help=True)
 
 
 def fields(obj):

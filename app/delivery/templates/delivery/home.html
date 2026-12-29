@@ -8,13 +8,13 @@
 </details>{% endif %}
 {% with s=stats %}
 <div class="metrics number">
-<div class="metric"><small>После топлива и расходов</small><strong>{{ s.sums.result|rub }}</strong><small>Смен с итогом {{ s.done }} из {{ s.n }} · оценок {{ s.estimates }}</small></div>
-<div class="metric"><small>За час</small><strong>{{ s.hourly|rub }}</strong><small>{{ s.timed }} из {{ s.n }} смен</small></div>
-<div class="metric"><small>После износа</small><strong>{{ s.sums.profit|rub }}</strong><small>{{ s.counts.profit }} из {{ s.n }} смен</small></div>
+<div class="metric"><small>После топлива и расходов</small><strong>{{ s.sums.result|rub }}</strong><small>Смен с итогом {{ s.done }} из {{ s.n }}{% if s.estimates %} · оценок {{ s.estimates }}{% endif %}</small></div>
+<div class="metric"><small>За час</small><strong>{{ s.hourly|rub }}</strong>{% if s.timed != s.n %}<small>{{ s.timed }} из {{ s.n }} смен</small>{% endif %}</div>
+<div class="metric"><small>После износа</small><strong>{{ s.sums.profit|rub }}</strong>{% if s.counts.profit != s.n %}<small>{{ s.counts.profit }} из {{ s.n }} смен</small>{% endif %}</div>
 </div>
 {% if partial %}<small>{% if period == "month" %}Неполный месяц{% else %}Неполный период{% endif %} · учтено по {{ previous.through|date:"d.m.Y" }}</small>{% endif %}
 {% if previous and rows or previous.stats.n %}
-<details><summary>Сравнить с предыдущим периодом · дней {{ previous.days }}</summary>
+<details><summary>Сравнение · {{ previous.days }} дн.</summary>
 {% with old=previous.stats %}
 <div class="line"><span>Сейчас<br><small>{{ first|date:"d.m.y" }} – {{ previous.through|date:"d.m.y" }}</small></span><b>{{ s.sums.result|rub }}<br>{{ s.hourly|rub }}/ч</b></div>
 <small>С итогом {{ s.done }} из {{ s.n }} · со временем {{ s.timed }}</small>
@@ -29,7 +29,7 @@
 <div class="line"><span>Время · {{ s.counts.minutes }}/{{ s.n }}</span><b>{{ s.sums.minutes|clock }}</b></div>
 <div class="line"><span>Пробег · {{ s.counts.km }}/{{ s.n }}</span><b>{{ s.sums.km|num }} км</b></div>
 <details><summary>Доходность и бонусы</summary>
-<p>Дробь показывает число смен с данными из общего числа. Итоги разных выборок могут отличаться.</p>
+<p>Смен с данными / всего.</p>
 <div class="line">Валовой доход · {{ s.counts.gross }}/{{ s.n }}<b>{{ s.sums.gross|rub }}</b></div>
 <div class="line">Все расходы с удержаниями · {{ s.counts.expenses }}/{{ s.n }}<b>{{ s.sums.expenses|rub }}</b></div>
 <div class="line">Топливо · {{ s.counts.fuel }}/{{ s.n }}<b>{{ s.sums.fuel|rub }}</b></div>
@@ -49,9 +49,9 @@
 <details><summary>Динамика по дням</summary>
 <div class="scroll"><table><thead><tr><th>Дата</th><th>Остаток</th><th>За час</th></tr></thead><tbody>
 {% for day,result,hourly in s.daily %}<tr><td><a href="?period=day&on={{ day|date:'Y-m-d' }}">{{ day|date:"d.m.Y" }}</a></td><td>{{ result|rub }}</td><td>{{ hourly|rub }}</td></tr>{% endfor %}
-</tbody></table></div><small>Неполный день без итога. Ставка только по сменам с результатом и временем.</small></details>
+</tbody></table></div><small>Для ставки нужны итог и время.</small></details>
 <details><summary>Движение денег · {% if s.cash_estimated %}≈ {% endif %}{{ s.movement|rub }}</summary>
-<p>По дате смены и платежа, без резерва и расчётного топлива. Поступление на баланс может не совпадать с датой вывода на карту.</p>
+<p>По датам смен и оплат, без расчётного топлива и износа.</p>
 <div class="line">Зачислено · {{ s.counts.credited }}/{{ s.n }}<b>{{ s.sums.credited|rub }}</b></div>
 <div class="line">Вывод и прочие · {{ s.counts.outlay }}/{{ s.n }}<b>{{ s.sums.outlay|rub }}</b></div>
 <div class="line">Отдельные платежи<b>{{ s.paid|rub }}</b></div>
@@ -67,6 +67,6 @@
 <section><div class="row"><h2>Отдельные платежи</h2>{% if not archive %}<a href="{% url 'delivery:payment' %}">＋ Платёж</a>{% endif %}</div>
 {% for p in payments %}<div class="line"><a href="{% url 'delivery:edit_payment' p.pk %}">{{ p.get_kind_display }} · {{ p.amount|rub }}<small>{{ p.day|date:"d.m.Y" }} {{ p.comment }}</small></a>
 <form method="post" action="{% url 'delivery:archive' 'payment' p.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ p.revision }}"><button class="plain">{% if p.archived %}Вернуть{% else %}В архив{% endif %}</button></form></div>
-{% empty %}<p>Здесь можно отдельно записать заправку и ремонт.</p>{% endfor %}</section>
+{% empty %}<small>Заправка и ремонт</small>{% endfor %}</section>
 <div class="actions"><a href="?archive=1">Архив</a><a href="{% url 'delivery:export' 'csv' %}">Все смены CSV</a><a href="{% url 'delivery:export' 'json' %}">Все данные JSON</a></div>
 {% endblock %}

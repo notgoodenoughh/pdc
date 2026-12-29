@@ -14,12 +14,12 @@
 {% if last %}<b>{% if last.result == None %}Черновик{% else %}{% if last.estimated %}≈ {% endif %}{{ last.result|rub }}{% endif %}</b>
 <small>{{ last.item.day|date:"d.m" }} · {{ last.minutes|clock }}</small>
 {% else %}<b>Добавить</b><small>Первую смену</small>{% endif %}</a>
-{% with c=cards.0 %}<a class="tile" href="{% url 'delivery:goals' %}{% if c %}{% if not c.n and c.left and not c.duplicate %}?month={{ c.goal.first|date:'Y-m-d' }}#calendar{% else %}#goal-{{ c.goal.pk }}{% endif %}{% endif %}">
+{% with c=cards.0 %}<a class="tile" href="{% url 'delivery:goals' %}{% if c %}{% if not c.n and c.left and not c.duplicate and not c.unconfirmed %}?month={% if c.upcoming %}{{ c.goal.first|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}#calendar{% else %}#goal-{{ c.goal.pk }}{% endif %}{% endif %}">
 <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Цели</div>
-{% if c %}<b>{% if c.duplicate %}Сверить цели{% elif c.missing %}Уточнить смены{% elif not c.left %}Выполнено{% elif not c.n %}Выбрать дни{% elif c.offer %}{{ c.per }} вруч.{% else %}{{ c.per|rub }}{% endif %}</b>
-<small>{% if c.duplicate %}Есть повторы{% elif c.missing %}Неполные данные{% elif c.n and c.left %}за выход · осталось {% if c.offer %}{{ c.left }} вруч.{% else %}{{ c.left|rub }}{% endif %}{% else %}{{ c.goal.get_kind_display }}{% endif %}</small>
+{% if c %}<b>{% if c.duplicate %}Сверить цели{% elif c.unconfirmed %}Ввести итог{% elif c.missing %}Уточнить смены{% elif not c.left %}Выполнено{% elif not c.n %}Выбрать дни{% elif c.offer %}{{ c.per }} вруч.{% else %}{{ c.per|rub }}{% endif %}</b>
+<small>{% if c.duplicate %}Есть повторы{% elif c.unconfirmed %}Вручения{% elif c.missing %}Неполные данные{% elif c.n and c.left %}за выход · осталось {% if c.offer %}{{ c.left }} вруч.{% else %}{{ c.left|rub }}{% endif %}{% else %}{{ c.goal.get_kind_display }}{% endif %}</small>
 {% else %}<b>Задать цель</b><small>Доход или вручения</small>{% endif %}</a>{% endwith %}</div>
 {% if draft and draft.pk != last.item.pk %}
 <a href="{% url 'delivery:edit' draft.pk %}" class="checkShift">Дополнить смену · {{ draft.day|date:"j E" }} <span>→</span></a>
 {% endif %}
-{% if cards|length > 1 %}<details class="other"><summary>Остальные цели</summary>{% for c in cards|slice:"1:" %}<a href="{% url 'delivery:goals' %}#goal-{{ c.goal.pk }}">{{ c.goal.get_kind_display }} · {% if not c.left %}Порог достигнут{% elif not c.n %}Выбрать дни{% elif c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %}{% if c.missing %} · неполные данные{% endif %}</a>{% endfor %}</details>{% endif %}
+{% if cards|length > 1 %}<details class="other"><summary>Остальные цели</summary>{% for c in cards|slice:"1:" %}<a href="{% url 'delivery:goals' %}#goal-{{ c.goal.pk }}">{{ c.goal.get_kind_display }} · {% if c.unconfirmed %}Ввести итог{% elif not c.left %}Порог достигнут{% elif not c.n %}Выбрать дни{% elif c.offer %}Вручений за выход · {{ c.per }}{% else %}{{ c.per|rub }} за выход{% endif %}{% if c.missing %} · неполные данные{% endif %}</a>{% endfor %}</details>{% endif %}

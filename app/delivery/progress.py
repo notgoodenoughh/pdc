@@ -10,21 +10,24 @@ from .models import Goal, Schedule, Shift
 @precise
 def progress(goal, rows, schedule, now):
     offer = goal.kind == "offer"
+    manual = offer and goal.confirmed is not None
     shifts = [r for r in rows if goal.first <= r.item.day <= min(goal.last, now)]
     used = {r.item.day for r in shifts}
     dates = sorted(d for d in schedule if max(now, goal.first) <= d <= goal.last
-                   and d not in used and (not goal.checked or d > goal.checked))
+                   and d not in used and (not goal.checked or not goal.confirmed or d > goal.checked))
     n = len(dates)
-    relevant = [r for r in shifts if not goal.checked or r.item.day > goal.checked]
+    # Итог Яндекс Про охватывает цель целиком. Смены не увеличивают его.
+    relevant = [] if manual else shifts
     known = [r.item.goal_count if offer else r.result for r in relevant]
-    done = (goal.confirmed or 0) + sum(x for x in known if x is not None)
+    done = goal.confirmed if manual else sum(x for x in known if x is not None)
+    unconfirmed = offer and not manual and not any(x is not None for x in known)
     target = goal.target if offer else goal.amount
     left = max(0, target - done)
     per = None
-    if n and left:
+    if n and left and not unconfirmed:
         per = ceil(D(left) / n) if offer else (left / n).quantize(D(".01"), rounding=ROUND_CEILING)
     allocation = []
-    if offer and n and left:
+    if offer and n and left and not unconfirmed:
         base, extra = divmod(left, n)
         allocation = [(day, base + int(i < extra)) for i, day in enumerate(dates)]
     # Не переносим разовые бонусы в будущую выручку.
@@ -32,7 +35,7 @@ def progress(goal, rows, schedule, now):
         r.minutes and r.result is not None and r.without is None and r.item.day >= now - timedelta(days=89)
         for r in rows)
     sample = []
-    for r in rows:
+    for r in ([] if manual or unconfirmed else rows):
         if now - timedelta(days=89) <= r.item.day <= now and r.minutes:
             value = r.item.goal_count if offer else (r.without if r.without is not None else r.result)
             if value is not None:
@@ -40,17 +43,26 @@ def progress(goal, rows, schedule, now):
     count = len(sample)
     volume = sum(x for x, _ in sample)
     minutes = sum(t for _, t in sample)
+    if manual:
+        # Один выход в день. Не добавляем заказы и не относим весь счётчик
+        # к последней смене. Неполное время не даёт почасового темпа.
+        measured = [r for r in shifts if goal.checked and r.item.day <= goal.checked]
+        count = len({r.item.day for r in measured})
+        volume = done if count else 0
+        minutes = sum(r.minutes for r in measured) if all(r.minutes for r in measured) else 0
+    if unconfirmed:
+        count = volume = minutes = 0
     duration = projection = None
     if count and n:
         projection = done + (volume * n // count if offer else ratio(volume * n, count))
-        if volume > 0 and left:
+        if minutes and volume > 0 and left:
             duration = ceil(D(left) * minutes / (volume * n))
     boundary = offer and any(
         r.item.day == goal.last and r.item.intervals and
         r.item.intervals[-1][1] < r.item.intervals[0][0] for r in relevant)
     available = max(0, (goal.last - max(now, goal.first)).days + 1 - n
-                    - int(now in used or goal.checked == now))
-    return dict(spare=available, unknown_bonus=unknown_bonus, allocation=allocation, boundary=boundary, goal=goal, offer=offer,
+                    - int(now in used or bool(goal.confirmed and goal.checked == now)))
+    return dict(manual=manual, unconfirmed=unconfirmed, spare=available, unknown_bonus=unknown_bonus, allocation=allocation, boundary=boundary, goal=goal, offer=offer,
                 target=target, done=done, left=left, dates=dates, n=n,
                 per=per, missing=known.count(None), expired=now > goal.last, upcoming=goal.first > now,
                 estimated=not offer and any(r.estimated for r in shifts),

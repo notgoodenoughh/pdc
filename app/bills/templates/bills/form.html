@@ -2,8 +2,8 @@
 {% block ledger %}
 <a href="{% if b.pk %}/bills/{{ b.pk }}/{% else %}/bills/{% endif %}">‹ Назад</a>
 <section><h1>{% if paying %}Оплата · {{ b.name }}{% else %}{{ b.get_kind_display }}{% endif %}</h1>
-{% if b.kind == "loan" %}<p class="foot">{% if paying %}Внесите остаток из банка. Досрочный взнос не закрывает очередной платёж.{% else %}Укажите число оставшихся платежей или сумму одного платежа. Для рассрочки без процентов укажите ставку 0.{% endif %}</p>
-{% elif paying %}<p class="foot">Оплата полностью закрывает выбранный период.</p>{% endif %}
+{% if b.kind == "loan" %}<p class="foot">{% if paying %}Досрочный взнос не заменяет очередной.{% else %}Укажите срок или платёж. Без процентов — ставка 0.{% endif %}</p>
+{% elif paying %}<p class="foot">Оплата закроет период.</p>{% endif %}
 <form method="post" class="journal">{% csrf_token %}
 {% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}{{ form.non_field_errors }}
 {% for f in form.visible_fields %}{{ f.errors }}

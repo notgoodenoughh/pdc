@@ -1,24 +1,35 @@
 {% extends "base.html" %}{% block content %}
-<section class="narrow side"><h1>Сервер</h1>
+<style>
+.monitor dl{margin:12px 0 0}
+.monitor dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.monitor dt{color:var(--muted)}
+.monitor dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.monitor dd small{display:block;font-weight:400}
+.monitor h2{margin-bottom:6px}
+.monitor .row a{display:flex;align-items:center;min-height:44px}
+</style>
+<div class="narrow monitor"><div class="row"><h1>Сервер</h1><a href="/system/">Обновить</a></div>
+<section class="side">
 {% with health=pulse %}
 <div id="health" data-running="{{ health.running|yesno:'1,0' }}" role="status">
-<small>{{ host }} · последняя проверка <time>{{ health.checked }}</time> МСК</small>
+<small>{{ host }} · <time>{{ health.checked }}</time> МСК</small>
 <h2>{{ health.text }}</h2></div>{% endwith %}
-<p>Свободно · {{ free }} ГиБ</p>
-{% if uptime != None %}<p>Устройство работает · {{ uptime }} ч</p>{% endif %}
-<p>Аккумулятор · {{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}</p>
-{% if charge != None %}<p>Заряд · {{ charge }}%</p>{% endif %}
-{% if power %}<p>Состояние · {{ power }}</p>{% endif %}
-{% if cert %}<h2>Сертификат HTTPS</h2>
-<p>Действует до {{ cert.end|default:"неизвестной даты" }}</p>
-<p>Проверка продления · {{ cert.last|default:"нет отметки" }}</p>{% endif %}
-{% if vault %}<h2>Резервирование</h2>
-<a href="/data/#vault">{{ vault.warning|default:"Отправка подтверждена" }} {{ vault.date|default:"" }}</a>
-<p>Наличие файлов · {% if vault.inventory %}{% if vault.inventory.objects %}{{ vault.inventory.objects }} шт.{% else %}снимок без файлов{% endif %}
-<br><small>{{ vault.inventory.date }}{% if not vault.inventory.current %} · другой снимок от {{ vault.inventory.snapshot }}{% endif %}</small>{% else %}не проверено{% endif %}</p>
-<p>Восстановление на ПК · {% if vault.restored %}{{ vault.restored.date }}
-<br><small>{% if vault.restored.current %}Этот снимок{% else %}Другой снимок от {{ vault.restored.snapshot }}{% endif %} · {% if vault.restored.objects %}файлов {{ vault.restored.objects }}{% else %}только база{% endif %}</small>{% else %}не проверено{% endif %}</p>
-{% if vault.bytes != None %}<p>База и файлы при отправке · {{ vault.bytes|filesizeformat }}
-{% if vault.change != None %}<br><small>С предыдущего замера · {% if vault.change > 0 %}+{% endif %}{{ vault.change|filesizeformat }}</small>{% endif %}</p>{% endif %}
-{% endif %}
-<p><a href="/system/">Обновить показания</a></p></section>{% endblock %}
+<dl><div><dt>Свободно</dt><dd>{{ free }} ГиБ</dd></div>
+{% if uptime != None %}<div><dt>Без перезапуска</dt><dd>{{ uptime }} ч</dd></div>{% endif %}
+<div><dt>Аккумулятор</dt><dd>{% if charge != None %}{{ charge }}% · {% endif %}{{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}
+{% if power %}<small>{{ power }}</small>{% endif %}</dd></div></dl>
+</section>
+{% if vault %}<section><div class="row"><h2>Копии</h2><a href="/data/#vault">Данные →</a></div>
+{% if vault.warning %}<p role="alert" class="notice error">{{ vault.warning }}</p>{% endif %}
+<dl><div><dt>Отправка</dt><dd>{{ vault.date|default:"не подтверждена" }}</dd></div>
+<div><dt>Наличие файлов</dt><dd>{% if vault.inventory %}{% if vault.inventory.objects %}{{ vault.inventory.objects }} шт.{% else %}снимок без файлов{% endif %}
+<small>{{ vault.inventory.date }}{% if not vault.inventory.current %} · другой снимок от {{ vault.inventory.snapshot }}{% endif %}</small>{% else %}не проверено{% endif %}</dd></div>
+<div><dt>Восстановление на ПК</dt><dd>{% if vault.restored %}{{ vault.restored.date }}
+<small>{% if vault.restored.current %}Этот снимок{% else %}Другой снимок от {{ vault.restored.snapshot }}{% endif %} · {% if vault.restored.objects %}файлов {{ vault.restored.objects }}{% else %}только база{% endif %}</small>{% else %}не проверено{% endif %}</dd></div>
+{% if vault.bytes != None %}<div><dt>База и файлы</dt><dd>{{ vault.bytes|filesizeformat }}
+{% if vault.change != None %}<small>{% if vault.change == 0 %}Без изменений{% else %}За цикл · {% if vault.change > 0 %}+{% endif %}{{ vault.change|filesizeformat }}{% endif %}</small>{% endif %}</dd></div>{% endif %}
+</dl></section>{% endif %}
+{% if cert %}<section><h2>Сертификат HTTPS</h2>
+<dl><div><dt>Действует до</dt><dd>{{ cert.end|default:"нет данных" }}</dd></div>
+<div><dt>Проверка продления</dt><dd>{{ cert.last|default:"нет отметки" }}</dd></div></dl></section>{% endif %}
+</div>{% endblock %}

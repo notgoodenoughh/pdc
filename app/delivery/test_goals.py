@@ -34,7 +34,7 @@ class Targets(TestCase):
         self.assertEqual((current["left"], current["per"]), (32, 11))
         self.offer.checked, self.offer.confirmed = self.day, 62
         rows[0] = self.shift(handoffs=99)
-        self.assertEqual(progress(self.offer, rows, self.days, self.days[0])["done"], 77)
+        self.assertEqual(progress(self.offer, rows, self.days, self.days[0])["done"], 62)
         self.assertEqual(progress(self.cash, rows, self.days, self.days[0])["done"], 15200)
 
     def test_payment_never_added_twice(self):
@@ -47,7 +47,7 @@ class Targets(TestCase):
     def test_legacy_and_late(self):
         row = self.shift(handoffs=None)
         stats = progress(self.offer, [row], self.days, self.day)
-        self.assertEqual((stats["missing"], stats["done"], stats["rate"]), (0, 10, D("2.50")))
+        self.assertEqual((stats["missing"], stats["done"], stats["rate"]), (1, 0, None))
         row.item.handoffs = 0
         self.assertEqual(row.item.goal_count, 0)
         row.item.handoffs = row.item.orders = None
@@ -98,7 +98,7 @@ class Targets(TestCase):
         self.assertContains(self.client.get("/delivery/goals/"), "20 из 115")
         self.assertEqual(Shift.objects.get().orders, 10)
         Shift.objects.update(archived=True)
-        self.assertContains(self.client.get("/delivery/goals/"), "0 из 115")
+        self.assertContains(self.client.get("/delivery/goals/"), "— из 115")
 
     def test_daily_counter(self):
         now = today()
@@ -106,7 +106,8 @@ class Targets(TestCase):
         self.assertNotContains(self.client.get("/delivery/new/"), 'name="handoffs"')
         self.assertNotContains(self.client.get("/capture/"), 'name="handoffs"')
         shift = Shift.objects.create(day=now, orders=18)
-        self.assertContains(self.client.get("/delivery/goals/"), "18 из 115")
+        self.assertNotContains(self.client.get("/delivery/goals/"), "18 из 115")
+        self.assertIsNone(shift.goal_count)
         self.assertIsNone(shift.handoffs)
         shift.handoffs = 22
         shift.save()
@@ -126,7 +127,7 @@ class Targets(TestCase):
         self.assertEqual(self.client.post(edit, data).status_code, 409)
         self.assertContains(self.client.get("/delivery/goals/"), "70 из 115")
         self.assertEqual(self.client.get("/delivery/export/json/").json()["goals"][0]["confirmed"], 70)
-        for changes in (dict(target=0), dict(checked=""), dict(amount=0), dict(last=now-timedelta(days=1))):
+        for changes in (dict(target=0), dict(confirmed=""), dict(amount=0), dict(last=now-timedelta(days=1))):
             self.assertTrue(self.client.post(url, dict(data, **changes)).context["form"].errors)
         self.client.logout()
         self.assertEqual(self.client.get("/delivery/goals/").status_code, 302)
@@ -148,3 +149,66 @@ class Targets(TestCase):
         self.assertEqual(self.client.post(url, dict(data, revision=1, days=[])).status_code, 302)
         self.assertEqual(Schedule.objects.get().days, [])
         self.assertEqual(self.client.post(url, data).status_code, 409)
+
+    def test_running_total_ignores_orders_and_retries(self):
+        from unittest.mock import patch
+        now = today()
+        yesterday = now - timedelta(days=1)
+        offer = Goal.objects.create(kind="offer", first=yesterday, last=now+timedelta(days=4),
+                                    amount=14000, target=115)
+        url = "/delivery/goals/"
+        data = dict(counter=offer.pk, revision=0, confirmed=17)
+        Shift.objects.create(day=yesterday, orders=18, minutes=240, amount=1500)
+        with patch("delivery.goal_views.today", return_value=yesterday):
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+        Shift.objects.create(day=now, orders=32, handoffs=10, minutes=120, amount=1200)
+        self.assertContains(self.client.get(url), "17 из 115")
+        data.update(revision=1, confirmed=27)
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+        offer.refresh_from_db()
+        self.assertEqual((offer.confirmed, offer.checked, offer.revision), (27, now, 2))
+        self.assertEqual(self.client.post(url, dict(data, confirmed=12)).status_code, 409)
+        self.assertContains(self.client.get(url), "27 из 115")
+        stats = progress(offer, [self.shift(day=yesterday, handoffs=7), self.shift(day=now, handoffs=10)],
+                         [now+timedelta(days=i) for i in range(1,5)], now)
+        self.assertEqual((stats["done"], stats["left"], stats["per"]), (27, 88, 22))
+        self.assertEqual(stats["projection"], 81)
+        self.assertEqual(Shift.objects.count(), 2)
+        self.assertEqual(Shift.objects.get(day=now).orders, 32)
+        self.assertEqual(self.client.get("/delivery/export/json/").json()["goals"][0]["confirmed"], 27)
+        self.assertEqual(self.client.post(url, dict(data, revision=2, confirmed=0)).status_code, 302)
+        self.assertContains(self.client.get(url), "0 из 115")
+
+    def test_counter_constraints(self):
+        now = today()
+        g = Goal.objects.create(kind="offer", first=now, last=now, amount=9000, target=50)
+        path = "/delivery/goals/"
+        data = dict(counter=g.pk, revision=0, confirmed=34)
+        for value in ("", "-1", "3.2", "999999999999999999"):
+            self.assertEqual(self.client.post(path, dict(data, confirmed=value)).status_code, 422)
+        self.assertIsNone(Goal.objects.get().confirmed)
+        for change in (dict(archived=True), dict(archived=False, kind="month"),
+                       dict(kind="offer", first=now+timedelta(days=1), last=now+timedelta(days=2))):
+            Goal.objects.update(**change)
+            self.assertEqual(self.client.post(path, data).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.post(path, data).status_code, 302)
+
+    def test_optional_initial_counter_and_other_offers(self):
+        day = today()
+        data = dict(token=uuid4(), revision=0, amount=14000, first=day, last=day,
+                    confirmed=17, target=115)
+        self.assertEqual(self.client.post("/delivery/goals/new/offer/", data).status_code, 302)
+        first = Goal.objects.get()
+        self.assertEqual(first.checked, day)
+        another = Goal.objects.create(kind="offer", first=day, last=day, amount=2000, target=40)
+        url = "/delivery/goals/"
+        self.assertEqual(self.client.post(url, dict(counter=first.pk, revision=0, confirmed=120)).status_code, 302)
+        page = self.client.get(url)
+        self.assertContains(page, "Порог достигнут")
+        self.assertContains(page, "120 из 115")
+        self.assertContains(page, "— из 40")
+        another.refresh_from_db()
+        self.assertIsNone(another.confirmed)
+        self.assertFalse(Shift.objects.exists())

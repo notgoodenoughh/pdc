@@ -2,6 +2,8 @@
 {% block body %}
 <section class="narrow"><h2>{{ heading }}</h2>
 {% if intro %}<p class="muted">{{ intro }}</p>{% endif %}
+{% if scenario_help %}<details><summary>Как считается прогноз</summary>
+<p>Суммы за одну смену. Ставка за заказ заменяет базовый заработок. Процент применяется до бонуса. Цель сравнивается с остатком после топлива. Фактические смены не меняются.</p></details>{% endif %}
 {% if quick %}{% include "delivery/shift.html" %}{% else %}
 <form method="post" class="stack">{% csrf_token %}
 {% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}

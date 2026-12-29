@@ -20,7 +20,7 @@
 <details><summary>Топливо и расходы</summary><label>Расход, л/100 км<input name="burn" inputmode="decimal"></label>
 <label>Цена, ₽/л<input name="price" inputmode="decimal"></label>
 <label><input name="zero_costs" type="checkbox" checked> Пустые расходы и вывод — ноль</label></details>
-<p>Без данных о затратах смена сохранится как черновик. Ставки не подставляются.</p></div>
+<p>Без расходов сохранится черновик.</p></div>
 <div data-for="car-entry"><input name="kind" value="fuel" type="hidden">
 <label>Оплачено, ₽<input name="paid" inputmode="decimal"></label>
 <label>Залито, л<input name="litres" inputmode="decimal"></label>
@@ -30,4 +30,4 @@
 <div data-for="memo"><label>Заметка<textarea name="text" required maxlength="16000"></textarea></label></div>
 <div data-for="task"><label>Задача<input name="title" maxlength="200" required></label><label>Срок<input name="due" type="date"></label></div>
 <button type="submit" disabled>Сохранить</button></form></section>
-<p id="info" role="status"></p><p><small>Без сети запись ждёт на этом устройстве. После подключения откройте PDC в этом же браузере и войдите. До отправки не очищайте данные сайта.</small></p></main></body></html>
+<p id="info" role="status"></p><details class="explain"><summary>Отправка без сети</summary><p>Когда связь вернётся, войдите в PDC в этом браузере. До отправки не очищайте данные сайта.</p></details></main></body></html>
