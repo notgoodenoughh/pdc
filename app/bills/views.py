@@ -11,7 +11,7 @@ from core.dates import today
 from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
-from .models import Bill, Payment, BalanceReading, scope_label
+from .models import Bill, Payment, BalanceReading, Paycheck, scope_label
 from .plan import schedule, events, month, previous_plan, debt_changes
 
 
@@ -61,7 +61,9 @@ def home(request):
         if section not in ("me", "ip"):
             unknown_year += amount
     paid = payments.filter(day__gte=start, day__lt=month(start, 1, 1)).select_related("bill").order_by("-day", "-pk")
+    wages = list(Paycheck.in_month(start)) if scope != "ip" else []
     return render(request, "bills/home.html", dict(
+        wages=wages, wages_total=sum(w.amount for w in wages),
         kinds=Bill._meta.get_field("kind").choices, bills=bills, closed=all_bills.filter(closed=True),
         debt=sum(b.balance for b in bills if b.kind == "loan"), today=day, scope=scope,
         calendar=calendar, paid=paid, paid_total=sum(p.amount for p in paid),
@@ -70,6 +72,30 @@ def home(request):
         year=year, year_plan=sum(m["planned"] for m in year), year_paid=sum(m["paid"] for m in year),
         plan_total=year[start.month - 1]["planned"], start=start,
         prev=month(start, -1, 1), following=month(start, 1, 1)))
+
+
+def paycheck(request, pk=None):
+    from django.urls import reverse
+    from django.db import DatabaseError
+    from django.shortcuts import redirect
+    from .forms import PaycheckForm
+    obj = get_object_or_404(Paycheck, pk=pk) if pk else Paycheck(day=today())
+    form = PaycheckForm(request.POST if request.method == "POST" else None, instance=obj)
+    if not pk:
+        form.fields.pop("archived")
+    status = 200
+    if request.method == "POST" and form.is_valid():
+        try:
+            saved = persist(form)
+        except DatabaseError:
+            status = 503
+            form.add_error(None, "Ошибка записи. Повторите позже.")
+        else:
+            if saved:
+                return redirect(reverse("bills:home") + saved.day.strftime("?month=%Y-%m#salary"))
+            status = 409
+            form.add_error(None, "Выплата изменилась. Откройте запись заново.")
+    return render(request, "bills/paycheck.html", {"form": form}, status=status)
 
 
 def trend(request):
@@ -227,7 +253,7 @@ def receipt(request, pk, payment_id):
 @transaction.atomic
 def export(request):
     data = {}
-    for model in (Bill, Payment, BalanceReading):
+    for model in (Bill, Payment, BalanceReading, Paycheck):
         fields = [f.attname for f in model._meta.fields if f.name != "token"]
         data[model._meta.model_name] = list(model.objects.values(*fields))
     for row in data["payment"]:

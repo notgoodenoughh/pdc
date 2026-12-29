@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from core.records import RecordForm, persist
-from .models import Goal, Schedule
+from .models import Goal, Schedule, CounterReading
 from .periods import bounds, today
 from .progress import cards
 from .records import editor
@@ -84,6 +84,14 @@ class GoalForm(RecordForm):
         return data
 
 
+@transaction.atomic
+def store_goal(form):
+    saved = persist(form)
+    if saved:
+        CounterReading.capture(saved)
+    return saved
+
+
 def edit(request, kind=None, pk=None):
     if pk:
         goal = get_object_or_404(Goal, pk=pk)
@@ -94,7 +102,7 @@ def edit(request, kind=None, pk=None):
     form = GoalForm(request.POST if request.method == "POST" else None, instance=goal)
     back = reverse("delivery:goals")
     intro = "" if goal.kind == "offer" else "Цель после топлива и расходов."
-    return editor(request, form, goal.get_kind_display(), lambda _: back, back, intro=intro)
+    return editor(request, form, goal.get_kind_display(), lambda _: back, back, intro=intro, store=store_goal)
 
 
 class ScheduleForm(RecordForm):
@@ -187,12 +195,16 @@ def update_counter(pk, form, now):
     if data["revision"] != goal.revision:
         form.add_error(None, "Цель уже изменилась. Обновите страницу.")
         return 409, None
+    CounterReading.capture(goal)
     updated = Goal.objects.filter(pk=pk, revision=goal.revision).update(
         checked=day, confirmed=value, revision=goal.revision + 1, updated=timezone.now())
     if not updated:
         form.add_error(None, "Цель уже изменилась. Обновите страницу.")
         return 409, None
-    return 200, value - goal.confirmed if goal.confirmed is not None else None
+    delta = value - goal.confirmed if goal.confirmed is not None else None
+    goal.checked, goal.confirmed = day, value
+    CounterReading.capture(goal)
+    return 200, delta
 
 
 def goals(request):
@@ -253,7 +265,7 @@ def goals(request):
     if post is not None and "browse" in post and request.headers.get("X-PDC-Calendar") == "1":
         return render(request, "delivery/calendar.html", calendar, status=status)
     archive = request.GET.get("archive") == "1"
-    items = Goal.objects.filter(archived=archive).order_by("-last", "-pk")
+    items = Goal.objects.filter(archived=archive).prefetch_related("readings").order_by("-last", "-pk")
     if not archive:
         items = list(items.filter(last__gte=now).order_by("last", "pk")) + list(items.filter(last__lt=now))
     results = cards(list(items), now)

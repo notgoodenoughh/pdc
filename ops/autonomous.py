@@ -49,6 +49,25 @@ if [ ! -e "$PREFIX/var/service/pdc-vault" ]; then
 fi""", b'#!/data/data/com.termux/files/usr/bin/sh\numask 077\nexec python -B "$HOME/pdc/auto/autonomous.py" loop\n')
 
 
+def sample_power(auto):
+    # Не задерживаем снимок из-за недоступного плагина Android.
+    import shutil
+    command = shutil.which("termux-battery-status")
+    if not command:
+        return
+    try:
+        raw = subprocess.check_output([command], timeout=4, stderr=subprocess.DEVNULL)
+        obj = json.loads(raw)
+        level = obj["percentage"]
+        status = obj["status"].replace("_", " ").capitalize()
+        if type(level) is int and 0 <= level <= 100:
+            temp = auto / "battery.tmp"
+            temp.write_text(json.dumps(dict(level=level, status=status)))
+            temp.replace(auto / "battery.json")
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+
+
 def once(force=False):
     import fcntl
     root = Path.home() / "pdc"
@@ -66,7 +85,7 @@ def run_copy(root, force):
     auto = root / "auto"
     current = (root / "current").resolve(strict=True)
     state = auto / "success.json"
-    if not force and state.exists() and 0 <= time.time()-state.stat().st_mtime < 86400:
+    if not force and state.exists() and 0 <= time.time()-state.stat().st_mtime < 12 * 3600:
         return
     marker = auto / "copy.running"
     try:
@@ -124,6 +143,7 @@ if __name__ == "__main__":
         once(force=sys.argv[1] == "--now")
     else:
         while True:
+            sample_power(Path.home() / "pdc/auto")
             try:
                 once()
                 error = Path.home() / "pdc/auto/last-error"
@@ -132,4 +152,4 @@ if __name__ == "__main__":
             except Exception as exc:
                 (Path.home() / "pdc/auto/last-error").write_text(
                     datetime.now(timezone.utc).isoformat() + " " + type(exc).__name__ + " " + str(getattr(exc, "code", "")))
-            time.sleep(3600)
+            time.sleep(300)

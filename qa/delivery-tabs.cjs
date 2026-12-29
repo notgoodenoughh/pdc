@@ -121,4 +121,20 @@ module.exports=async function deliveryTabs(page,url,iphone){
   await swipe('.delivery h2',100)
   assert.equal(page.url(),url+'/delivery/plans/new/')
   console.log('PASS delivery tabs, swipes, layout, reduced motion, draft guards')
+  await page.goto(url+'/bills/salary/')
+  for(const [kind,value] of [['advance','117,25'],['salary','200']]){
+    await page.selectOption('#id_kind',kind)
+    await page.fill('#id_amount',value)
+    await page.click('.ledger button')
+    await page.waitForSelector('#salary')
+    if(kind==='advance')await page.click('#salary a[href="/bills/salary/"]')
+  }
+  assert((await page.innerText('#salary')).includes('317,25'))
+  await page.goto(url+'/')
+  assert((await page.innerText('.tasks')).includes('317,25'))
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:844})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
+  console.log('PASS wages and advance')
 }

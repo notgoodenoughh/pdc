@@ -12,6 +12,25 @@ import pyrage
 from ops import control, verify_vault as vault
 
 
+class Frequency(unittest.TestCase):
+    def test_twelve_hours(self):
+        from ops import autonomous
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root/"auto").mkdir()
+            (root/"current").mkdir()
+            state = root/"auto"/"success.json"
+            state.touch()
+            with patch.object(autonomous, "transfer") as transfer:
+                with patch("time.time", return_value=state.stat().st_mtime+43199):
+                    autonomous.run_copy(root, False)
+                    transfer.assert_not_called()
+                with patch("time.time", return_value=state.stat().st_mtime+43200):
+                    autonomous.run_copy(root, False)
+                    transfer.assert_called_once()
+            self.assertFalse((root/"auto"/"copy.running").exists())
+
+
 class Recovery(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

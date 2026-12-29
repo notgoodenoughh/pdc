@@ -1,0 +1,13 @@
+{% extends "bills/layout.html" %}
+{% block ledger %}
+<section class="narrow">
+<div class="barrow"><h2>Выплата с работы</h2><a href="{% url 'bills:home' %}#salary">Назад</a></div>
+<form method="post">{% csrf_token %}
+{% for f in form.hidden_fields %}{{ f }}{{ f.errors }}{% endfor %}{{ form.non_field_errors }}
+{% for f in form.visible_fields %}{{ f.errors }}
+{% if f.name == "archived" %}<label>{{ f }} {{ f.label }}</label>{% else %}{{ f.label_tag }}{{ f }}{% endif %}
+{% endfor %}
+<p>Только сумма этого перевода. Уже полученный аванс повторно не прибавляйте.</p>
+<div class="actions"><button>Сохранить</button></div>
+</form></section>
+{% endblock %}

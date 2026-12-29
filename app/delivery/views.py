@@ -249,13 +249,15 @@ def export(request, kind):
         rows = [calculate(s) for s in shifts]
         payments = list(Payment.objects.all())
         scenarios = list(Scenario.objects.all())
+        from .models import CounterReading
+        readings = list(CounterReading.objects.values())
         goals = list(Goal.objects.all())
         schedules = list(Schedule.objects.all())
         params = Defaults.objects.first()
     if kind == "json":
         response = JsonResponse({
             "version": 1, "units": "₽, км, л, мин, %, л/100 км, ₽/л, ₽/км",
-            "goals": [fields(g) for g in goals], "schedules": [fields(s) for s in schedules],
+            "counter_readings": readings, "goals": [fields(g) for g in goals], "schedules": [fields(s) for s in schedules],
             "parameters": fields(params) if params else {},
             "shifts": [dict(fields(r.item), future=r.item.day > now, calculated={k: v for k, v in vars(r).items() if k != "item"}, goal_count=r.item.goal_count)
                        for r in rows],

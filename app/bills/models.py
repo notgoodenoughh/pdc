@@ -4,6 +4,21 @@ from django.db import models
 from core.record import Record
 
 
+class Paycheck(Record):
+    day = models.DateField("Дата поступления")
+    kind = models.CharField("Выплата", max_length=8, choices=[("salary", "Зарплата"), ("advance", "Аванс")])
+    amount = models.DecimalField("Получено на руки, ₽", max_digits=13, decimal_places=2,
+                                 validators=[MinValueValidator(Decimal("0.01"))])
+    archived = models.BooleanField("Убрать из итогов", default=False)
+
+    class Meta:
+        ordering = ["-day", "-pk"]
+
+    @classmethod
+    def in_month(cls, day):
+        return cls.objects.filter(day__year=day.year, day__month=day.month, archived=False)
+
+
 class Bill(Record):
     kind = models.CharField("Тип", max_length=12, choices=[
         ("loan", "Кредит / Сплит"), ("subscription", "Подписка"),

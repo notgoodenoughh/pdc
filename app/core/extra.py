@@ -17,10 +17,31 @@ def read_value(name, converter=str):
         return None
 
 
+def battery_level():
+    value = read_value("/sys/class/power_supply/battery/capacity", int)
+    status = read_value("/sys/class/power_supply/battery/status")
+    auto = getattr(settings, "VAULT_STATE", None)
+    if value is None and auto:
+        import json
+        path = auto / "battery.json"
+        try:
+            if 0 <= timezone.now().timestamp() - path.stat().st_mtime < 900:
+                sample = json.loads(path.read_bytes())
+                value, status = sample["level"], sample["status"]
+        except (OSError, KeyError, TypeError, ValueError):
+            return None, None
+    if type(value) is not int or not 0 <= value <= 100 or not isinstance(status, str):
+        return None, None
+    return value, status
+
+
 def pulse():
     now = timezone.now()
     vault = backup_status(now, "UTC")
     warnings, operations = [], []
+    level, status = battery_level()
+    if level is not None and level <= 20 and status not in ("Charging", "Full"):
+        warnings.append(f"Заряд {level}% · сервер может отключиться")
     if vault and vault["warning"]:
         warnings.append(vault["warning"])
     if shutil.disk_usage(settings.DATA).free < 1024**3:
@@ -55,17 +76,17 @@ def system(request):
     if request.GET.get("pulse") == "1":
         return JsonResponse(pulse())
     thermal = "/sys/class/thermal/thermal_zone81/"
-    battery = "/sys/class/power_supply/battery/"
+    level, status = battery_level()
     temp = None
     if read_value(thermal + "type") == "battery":
         temp = read_value(thermal + "temp", lambda x: int(x)/1000)
     power = {"Charging": "Заряжается", "Discharging": "Разряжается", "Full": "Заряжен",
-             "Not charging": "Не заряжается"}.get(read_value(battery+"status"))
+             "Not charging": "Не заряжается"}.get(status)
     return render(request, "system.html", dict(
         host="POCO" if hasattr(settings, "VAULT_STATE") else "Локальная версия",
         free=round(shutil.disk_usage(settings.DATA).free / 1024**3, 1),
         uptime=read_value("/proc/uptime", lambda x: int(float(x.split()[0])//3600)),
-        temp=temp, charge=read_value(battery+"capacity", int), power=power,
+        temp=temp, charge=level, power=power,
         cert=certificate_status(timezone.now(), zone().key),
         vault=backup_status(timezone.now(), zone().key)))
 

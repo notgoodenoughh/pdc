@@ -2,7 +2,7 @@ from decimal import Decimal
 from django import forms
 from core.dates import today
 from core.records import RecordForm
-from .models import Bill, Payment
+from .models import Bill, Payment, Paycheck
 from .plan import schedule, month
 
 
@@ -94,3 +94,15 @@ def apply_payment(b, data):
     if not data.get("early"):
         b.due = month(b.due, 12 if b.yearly else 1, b.anchor)
     schedule(b)
+
+
+class PaycheckForm(RecordForm):
+    class Meta:
+        model = Paycheck
+        fields = ["kind", "amount", "day", "archived"]
+
+    def clean_day(self):
+        day = self.cleaned_data["day"]
+        if day > today() or day.year < 2:
+            raise forms.ValidationError("Укажите фактическую дату поступления.")
+        return day

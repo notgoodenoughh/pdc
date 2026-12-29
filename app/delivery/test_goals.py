@@ -179,6 +179,8 @@ class Targets(TestCase):
         self.assertEqual(self.client.get("/delivery/export/json/").json()["goals"][0]["confirmed"], 27)
         self.assertEqual(self.client.post(url, dict(data, revision=2, confirmed=0)).status_code, 302)
         self.assertContains(self.client.get(url), "0 из 115")
+        self.assertEqual(list(offer.readings.values_list("delta", flat=True)), [-27, 10, None])
+        self.assertEqual(self.client.get("/delivery/export/json/").json()["counter_readings"][1]["delta"], 10)
 
     def test_counter_constraints(self):
         now = today()

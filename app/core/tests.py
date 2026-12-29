@@ -89,6 +89,13 @@ class CoreTests(TestCase):
         self.client.force_login(self.user)
         self.assertIn("no-store", self.client.get("/")["Cache-Control"])
 
+    def test_battery_warning(self):
+        from .extra import pulse
+        for level, state, warn in [(20, "Discharging", True), (21, "Discharging", False),
+                                   (15, "Charging", False), (None, None, False)]:
+            with patch("core.extra.battery_level", return_value=(level, state)):
+                self.assertEqual("может отключиться" in pulse()["text"], warn)
+
     def test_server_pulse(self):
         url = "/system/?pulse=1"
         self.assertEqual(self.client.get(url).status_code, 302)
@@ -212,7 +219,7 @@ class ServerStatusTests(TestCase):
             last.touch()
             old = (now - timedelta(days=3)).timestamp()
             os.utime(last, (old, old))
-            state = dict(name=(now - timedelta(hours=26)).strftime("%Y%m%dT%H%M%SZ-") + "a"*64 + ".age",
+            state = dict(name=(now - timedelta(hours=13)).strftime("%Y%m%dT%H%M%SZ-") + "a"*64 + ".age",
                          sha256="d"*64, bytes=12345, change=100)
             (auto / "success.json").write_text(json.dumps(state))
             (auto / "inventory.json").write_text(json.dumps(dict(state, objects=1, checked=now.isoformat())))

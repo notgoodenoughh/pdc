@@ -23,7 +23,7 @@ def backup_status(now, zone):
         age = now - stamp
         if age < timedelta(0):
             raise ValueError
-        if age >= timedelta(hours=25):
+        if age >= timedelta(hours=13):
             warning = "Автокопия просрочена"
         elif (folder / "last-error").is_file():
             warning = "Ошибка отправки автокопии"

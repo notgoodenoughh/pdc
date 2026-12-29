@@ -31,6 +31,12 @@
 {% if c.counter.errors %}<div class="counterErrors" role="alert">{{ c.counter.non_field_errors }}{{ c.counter.revision.errors }}{{ c.counter.confirmed.errors }}</div>{% endif %}
 </form>
 {% endif %}
+{% if c.offer and g.readings.all %}
+<details><summary>История вручений</summary>
+{% for point in g.readings.all %}<div class="line"><span>{{ point.day|date:"d.m.Y"|default:"Сброс" }}</span>
+<b>{{ point.total|default_if_none:"—" }}{% if point.delta != None %} · {% if point.delta > 0 %}+{% endif %}{{ point.delta }}{% endif %}</b></div>{% endfor %}
+<small>Итог и изменение с предыдущего ввода. Уменьшение учитывается как поправка.</small></details>
+{% endif %}
 {% if c.boundary %}<p class="notice">Смена пересекла срок. Сверьте итог.</p>{% endif %}
 {% if c.missing and not c.unconfirmed %}<small>Неполные данные · смен без {% if c.offer %}вручений{% else %}итога{% endif %} {{ c.missing }}</small>{% endif %}
 {% if not c.left %}<b class="goalState">{% if c.offer %}Порог достигнут{% elif c.missing %}Предварительно цель достигнута{% else %}Цель достигнута{% endif %}</b>

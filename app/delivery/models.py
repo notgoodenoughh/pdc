@@ -61,6 +61,29 @@ class Goal(Record):
         ordering = ["last", "pk"]
 
 
+class CounterReading(models.Model):
+    goal = models.ForeignKey(Goal, on_delete=models.CASCADE, related_name="readings")
+    recorded = models.DateTimeField(auto_now_add=True)
+    day = models.DateField(null=True)
+    total = models.PositiveIntegerField(null=True)
+    delta = models.IntegerField(null=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    @classmethod
+    def capture(cls, goal):
+        if goal.kind != "offer":
+            return
+        prev = goal.readings.first()
+        if (goal.checked, goal.confirmed) == ((prev.day, prev.total) if prev else (None, None)):
+            return
+        delta = None
+        if prev and prev.total is not None and goal.confirmed is not None:
+            delta = goal.confirmed - prev.total
+        cls.objects.create(goal=goal, day=goal.checked, total=goal.confirmed, delta=delta)
+
+
 class Shift(Trip, Terms):
     handoffs = models.PositiveIntegerField("Вручения", null=True, blank=True)
     extra_times = models.JSONField(default=list, editable=False)

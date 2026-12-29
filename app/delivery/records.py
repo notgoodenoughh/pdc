@@ -4,11 +4,11 @@ from django.shortcuts import redirect, render
 from core.records import RecordForm, persist
 
 
-def editor(request, form, heading, success, cancel, **context):
+def editor(request, form, heading, success, cancel, store=persist, **context):
     status = 200
     if request.method == "POST" and form.is_valid():
         try:
-            saved = persist(form)
+            saved = store(form)
         except DatabaseError:
             status = 503
             form.add_error(None, "Ошибка записи. Данные не сохранены. Повторите позже.")
