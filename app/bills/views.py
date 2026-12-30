@@ -6,13 +6,32 @@ from drive.models import Document
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 from core.dates import today
 from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
 from .models import Bill, Payment, BalanceReading, Paycheck, scope_label
 from .plan import schedule, events, month, previous_plan, debt_changes
+
+
+@require_safe
+def finances(request):
+    from .monthly import overview, planning
+
+    day = today()
+    try:
+        start = date.fromisoformat(request.GET.get("month", "") + "-01")
+        if not 2 <= start.year <= 9998:
+            raise ValueError
+    except ValueError:
+        start = day.replace(day=1)
+    scope = request.GET.get("scope")
+    scope = scope if scope in ("ip", "me") else ""
+    context = overview(start, day, scope)
+    if not scope and not context["past"]:
+        context["plan"] = planning(start, day, context["current"]["shift_days"])
+    return render(request, "bills/month.html", context)
 
 
 def home(request):

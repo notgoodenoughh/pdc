@@ -1,0 +1,50 @@
+const assert=require("assert")
+module.exports=async(page,url,manage,iphone)=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(String(e)))
+  manage("shell","-c",`from core.dates import today
+from bills.models import Bill,Paycheck
+from bills.plan import month
+from delivery.models import Shift,Schedule
+day=today()
+first=month(day,1,1)
+Bill.objects.create(due=first,anchor=1,kind='regular',amount='1000.01',name='Связь')
+Paycheck.objects.create(day=day,kind='salary',amount='50000')
+Shift.objects.create(day=day,amount=2500,bonus=0,minutes=240,km=100,price=50,burn=10,withdrawal=0,extra=0)
+Schedule.objects.create(month=first,days=[str(first)])`)
+  await page.click('a[href="/bills/month/"]')
+  await page.waitForSelector('#monthResult')
+  const value=async s=>(await page.textContent(s)).replace(/\s/g,'')
+  assert((await value('#monthResult')).includes('52000'))
+  await page.click('[aria-label="Следующий месяц"]')
+  await page.click('#monthPlan summary')
+  assert.equal(await value('#dayCount'),'1')
+  await page.click('.workDates button:nth-child(2)')
+  assert.equal(await value('#pace'),'500,01₽')
+  const fields=page.locator('#monthPlan input')
+  await fields.nth(0).fill('200,01')
+  await fields.nth(1).fill('1000')
+  await fields.nth(2).fill('200')
+  assert.equal(await value('#pace'),'1000,00₽')
+  assert.equal(await value('#estimate'),'2000,00₽')
+  assert((await value('#hours')).includes('2ч0мин'))
+  for(const width of [320,390,430,1280]){
+    await page.setViewportSize({width,height:844})
+    await page.emulateMedia({colorScheme:width===430?'dark':'light'})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(width===390)await page.screenshot({path:'private/finance-preview.png',fullPage:true})
+  }
+  await page.click('#eye')
+  assert.equal(await page.locator('#pace').evaluate(e=>getComputedStyle(e).fontSize),'0px')
+  await fields.first().fill('-10')
+  assert(!await page.isVisible('#forecast'))
+  await page.click('#resetPlan')
+  assert.equal(await value('#pace'),'1000,01₽')
+  await page.click('.workDates button:first-child')
+  assert(!await page.isVisible('#pace'))
+  await page.reload()
+  await page.waitForFunction(()=>document.querySelector('#dayCount')?.textContent==='1')
+  assert.equal(await value('#dayCount'),'1')
+  assert.deepEqual(errors,[])
+  console.log('finance OK',iphone?'WebKit':'Chrome')
+}

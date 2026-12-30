@@ -1,0 +1,72 @@
+{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% block title %}Финансы{% endblock %}
+{% block ledger %}
+<style>{% include 'bills/month.css.html' %}</style>
+<div class="finances">
+<div class="barrow"><h1>Финансы</h1><a href="/bills/?month={{ start|date:'Y-m' }}&scope={{ scope }}">Платежи →</a></div>
+<nav class="monthNav" aria-label="Месяц">
+<a aria-label="Предыдущий месяц" href="?month={{ prev|date:'Y-m' }}&scope={{ scope }}">‹</a>
+<b>{{ start|date:"F Y"|capfirst }}</b>
+<a aria-label="Следующий месяц" href="?month={{ following|date:'Y-m' }}&scope={{ scope }}">›</a></nav>
+<div class="filters">
+<a href="?month={{ start|date:'Y-m' }}" {% if not scope %}aria-current="page"{% endif %}>Все</a>
+<a href="?month={{ start|date:'Y-m' }}&scope=me" {% if scope == 'me' %}aria-current="page"{% endif %}>Личные</a>
+<a href="?month={{ start|date:'Y-m' }}&scope=ip" {% if scope == 'ip' %}aria-current="page"{% endif %}>ИП</a>
+</div>
+{% if start|date:'Y-m' != today|date:'Y-m' %}<a class="thisMonth" href="?scope={{ scope }}">Вернуться к текущему месяцу</a>{% endif %}
+{% if scope %}<small>Доставка показана только в «Все».</small>{% endif %}
+<div class="slab">
+<small>{% if start > today %}По графику на месяц{% else %}После оплат · по {{ current.end|date:"j E" }}{% endif %}</small>
+<strong id="monthResult">{% if start > today %}{{ due|rub }}{% elif current.result != None %}{{ current.result|rub }}{% else %}Нет записей{% endif %}</strong>
+{% if start <= today %}<div class="duo"><div><small>Доходы</small><b>{{ current.income|rub }}</b></div>
+<div><small>Оплачено</small><b>{{ current.paid|rub }}</b></div></div>{% endif %}
+{% if current.income == None and current.paid %}<small>Доходы не внесены</small>{% endif %}
+{% if current.incomplete %}<p>Без итога по сменам · {{ current.incomplete }} из {{ current.count }}</p>{% endif %}
+{% if current.estimated %}<small>Расчётных смен · {{ current.estimated }}</small>{% endif %}
+</div>
+{% if not past and start <= today %}
+<div class="barrow dueRow"><span>Ещё по графику</span><b>{{ due|rub }}</b></div>
+<div class="barrow dueRow"><span>После обязательств</span><b id="afterDue">{{ after|rub }}</b></div>
+{% endif %}
+{% if overdue %}<a class="late" href="/bills/?scope={{ scope }}">Вне расчёта · сроки прошлых месяцев ({{ overdue|length }}) →</a>{% endif %}
+{% if current.unknown %}<p class="notice">Раздел не подтверждён · в оплатах {{ current.unknown|rub }}</p>{% endif %}
+{% if plan %}{% include 'bills/month_plan.html' %}{% endif %}
+{% if start <= today %}
+<section>
+<h2>За месяц</h2>
+{% if current.include_work %}
+<a class="line" href="/bills/?month={{ start|date:'Y-m' }}#salary"><div>Работа<small>Аванс {{ current.advance|rub }} · зарплата {{ current.salary|rub }}</small></div><b>{{ current.wages|rub }}</b></a>{% endif %}
+{% if current.include_delivery %}
+<a class="line" href="/delivery/?period=month&on={{ start|date:'Y-m-d' }}"><div>Доставка<small>После расходов · {{ current.done }} из {{ current.count }} смен</small></div><b>{{ current.delivery|rub }}</b></a>{% endif %}
+{% if loan_total %}<div class="line"><div>Платежи по кредитам<small>С учётом досрочных{% if not past %} и оставшихся по графику{% endif %}</small></div><b>{{ loan_total|rub }}</b></div>
+{% if load != None %}<div class="line">Доля от полученного дохода<b class="money">{{ load }} %</b></div>{% endif %}{% endif %}
+<details><summary>Из оплаченного</summary>
+<div class="line">Кредиты и Сплит<b>{{ current.loans|rub }}</b></div>
+{% if current.early %}<div class="line">В том числе досрочно<b>{{ current.early|rub }}</b></div>{% endif %}
+<div class="line">Подписки<b>{{ current.subscriptions|rub }}</b></div>
+<div class="line">Остальные платежи<b>{{ current.other|rub }}</b></div>
+</details>
+{% if current.include_work %}<a href="/bills/salary/">＋ Выплата</a>{% endif %}
+</section>
+{% endif %}
+{% if upcoming %}<section><details><summary>Осталось по графику · {{ upcoming|length }}</summary>
+{% for day,amount,b in upcoming %}<a class="line" href="/bills/{{ b.pk }}/"><div>{{ b.name }}<small {% if day < today %}class="late"{% endif %}>{{ day|date:"j E" }}{% if day < today %} · проверить{% endif %}</small></div><b>{{ amount|rub }}</b></a>{% endfor %}
+</details></section>{% endif %}
+{% if start <= today %}
+<section><details><summary>Сравнить с {{ prev|date:"m.Y" }}</summary>
+<div class="compare"><span></span><b>{{ prev|date:"m.Y" }}</b><b>{{ start|date:"m.Y" }}</b>
+<span>Доходы</span><span>{{ previous.income|rub }}</span><span>{{ current.income|rub }}</span>
+<span>Оплаты</span><span>{{ previous.paid|rub }}</span><span>{{ current.paid|rub }}</span>
+<span>Итог</span><b>{{ previous.result|rub }}</b><b>{{ current.result|rub }}</b></div>
+{% if not past %}<small>Предыдущий месяц целиком, текущий по {{ today|date:"d.m" }}.</small>{% endif %}
+{% if previous.incomplete %}<small>В прошлом месяце смен без итога · {{ previous.incomplete }}</small>{% endif %}
+</details>
+<a href="/bills/trend/?from={{ debt_start|date:'Y-m-d' }}&to={{ current.end|date:'Y-m-d' }}&scope={{ scope }}">Как изменился долг →</a>
+</section>
+{% endif %}
+<details class="foot"><summary>Как считается</summary>
+<p>Итог по внесённым данным. Остатки счетов и повседневные траты не учитываются. Оплаты вычитаются по дате списания, открытые сроки выбранного месяца показаны отдельно.</p>
+{% if current.include_delivery %}<p>Из итога смен уже вычтены удержания, топливо и расходы смены. Заправки и другие отдельные платежи доставки ({{ current.separate|rub }}) остаются в отчёте о движении денег. Резерв на износ не вычитается.</p>{% endif %}
+<p>Распределение средств между личными целями и бизнесом не выполняется.</p></details>
+</div>
+{% endblock %}

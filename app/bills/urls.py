@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("month/", views.finances, name="finances"),
     path("salary/", views.paycheck, name="salary"),
     path("salary/<int:pk>/", views.paycheck, name="salary_edit"),
     path("trend/", views.trend, name="trend"),

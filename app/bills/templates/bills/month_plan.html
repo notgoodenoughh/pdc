@@ -1,0 +1,24 @@
+{% load delivery_ui %}
+<section>
+<details id="monthPlan" data-base="{{ after|default_if_none:0|kopecks }}" data-earnings="{{ plan.earnings|kopecks }}" data-minutes="{{ plan.minutes|stringformat:'d' }}" data-day="{{ plan.average|kopecks }}">
+<summary>План на {{ start|date:"F"|lower }}</summary>
+<small>Только расчёт. Даты взяты из графика доставки.</small>
+<label>Ещё получу с работы, ₽<input inputmode="decimal" placeholder="0" autocomplete="off"></label>
+<div class="duo">
+<label>Отложить, ₽<input inputmode="decimal" placeholder="0" autocomplete="off"></label>
+<label>Досрочно, ₽<input inputmode="decimal" placeholder="0" autocomplete="off"></label>
+</div>
+<div class="barrow"><b>Выходы · <span id="dayCount"></span></b><button type="button" id="resetPlan">Сбросить</button></div>
+<div class="workDates">
+{% for d,on in plan.days %}<button type="button" aria-label="{{ d|date:'j E, l' }}" aria-pressed="{{ on|yesno:'true,false' }}"><span>{{ d|date:"D"|lower }}</span>{{ d.day }}</button>{% endfor %}
+</div>
+<div aria-live="polite">
+<p id="planError" hidden>Проверьте суммы. Введите до 11 цифр и до двух знаков после запятой.</p>
+<div id="forecast">
+<div class="line"><span id="targetLabel"></span><b class="money" id="targetAmount"></b></div>
+<div class="line" id="paceRow">На выход<b class="money" id="pace"></b></div>
+<small id="hours"></small>
+<div class="line" id="estimateRow"><span id="estimateLabel"></span><b class="money" id="estimate"></b></div>
+</div></div>
+<small>За 90 дней без бонусов · {{ plan.count }} из {{ plan.samples }} рабочих дней. За день {{ plan.average|rub }}, за час {{ plan.hourly|rub }} (дней со временем · {{ plan.timed }}).</small>
+</details></section>

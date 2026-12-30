@@ -1,0 +1,19 @@
+.finances .monthNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.finances .monthNav a{width:44px;justify-content:center;font-size:26px}
+.finances .thisMonth{justify-content:center;font-size:14px}
+.finances .dueRow{padding:6px 4px}
+.finances .compare{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:12px 6px;font-size:14px;text-align:right;margin:14px 0}
+.finances .compare span:nth-child(3n+1){text-align:left}
+.finances .line b{text-align:right}
+.finances .foot{font-size:14px}
+#monthPlan label{font-size:14px;margin:12px 0 0}
+#monthPlan input{width:100%;font-size:16px}
+#monthPlan button{padding:0;min-height:44px;min-width:0;background:transparent;color:var(--green);font-size:14px}
+#monthPlan .workDates{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:4px;margin-bottom:12px}
+#monthPlan .workDates button{border:1px solid var(--line);border-radius:11px;max-width:76px}
+#monthPlan .workDates span{display:block;font-size:11px;font-weight:400}
+#monthPlan button[aria-pressed=true]{background:#10665c;color:white}
+#monthPlan [hidden]{display:none}
+#monthPlan input[aria-invalid=true]{border-color:#b65439}
+#monthPlan small{font-size:13px}
+#monthPlan #targetAmount{font-size:20px}

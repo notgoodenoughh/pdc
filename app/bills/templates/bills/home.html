@@ -5,6 +5,7 @@
 <a href="?month={{ start|date:'Y-m' }}" {% if not scope %}aria-current="page"{% endif %}>Все</a>
 <a href="?scope=me&month={{ start|date:'Y-m' }}" {% if scope == 'me' %}aria-current="page"{% endif %}>Личные</a>
 <a href="?scope=ip&month={{ start|date:'Y-m' }}" {% if scope == 'ip' %}aria-current="page"{% endif %}>ИП</a></div>
+<a class="barrow" href="/bills/month/?month={{ start|date:'Y-m' }}&scope={{ scope }}">Финансы за месяц <span aria-hidden="true">→</span></a>
 <div class="slab"><small>Остаток по кредитам и Сплиту на сегодня</small><strong>{{ debt|rub }}</strong>
 <div class="duo"><div><small>План · {{ start|date:"M Y" }}</small><b>{{ plan_total|rub }}</b></div><div><small>Оплачено за месяц</small><b>{{ paid_total|rub }}</b></div></div></div>
 {% if scope != 'ip' %}

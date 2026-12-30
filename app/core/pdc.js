@@ -811,3 +811,60 @@ for(const form of document.querySelectorAll('form[data-process]')){
     }
   })
 }
+
+const monthPlan=$('#monthPlan')
+if(monthPlan){
+  const fields=[...monthPlan.querySelectorAll('input')]
+  const dates=[...monthPlan.querySelectorAll('.workDates button')]
+  const initial=dates.map(btn=>btn.getAttribute('aria-pressed'))
+  const base=BigInt(monthPlan.dataset.base)
+  const daily=monthPlan.dataset.day
+  const earnings=BigInt(monthPlan.dataset.earnings)
+  const duration=BigInt(monthPlan.dataset.minutes)
+  const money=n=>(n/100n).toLocaleString('ru-RU')+','+String(n%100n).padStart(2,'0')+' ₽'
+  const ceil=(n,d)=>(n+d-1n)/d
+  function updatePlan(){
+    const count=BigInt(dates.filter(btn=>btn.getAttribute('aria-pressed')==='true').length)
+    $('#dayCount').textContent=String(count)
+    const amounts=fields.map(input=>{
+      const raw=input.value.trim().replace(',','.')
+      const valid=!raw||/^\d{1,11}(\.\d{0,2})?$/.test(raw)
+      input.setAttribute('aria-invalid',String(!valid))
+      if(!valid)return null
+      const [rub,cents='']=raw.split('.')
+      return BigInt(rub)*100n+BigInt(cents.padEnd(2,'0'))
+    })
+    $('#forecast').hidden=amounts.includes(null)
+    $('#planError').hidden=!$('#forecast').hidden
+    if($('#forecast').hidden)return
+    const [work,reserve,early]=amounts
+    const gap=reserve+early-base-work
+    $('#targetLabel').textContent=gap>0n?'Нужно после расходов':'Останется без выходов'
+    $('#targetAmount').textContent=money(gap>0n?gap:-gap)
+    const split=gap>0n&&count>0n
+    $('#paceRow').hidden=!split
+    $('#pace').textContent=split?money(ceil(gap,count)):''
+    let hint=''
+    if(gap>0n&&!count)hint=dates.length?'Выберите дни выхода.':'Свободных дней нет.'
+    if(split&&earnings>0n){
+      const minutes=ceil(gap*duration,earnings*count)
+      hint='При вашем темпе ≈ '+(minutes/60n)+' ч '+(minutes%60n)+' мин на выход'
+    }else if(split)hint='Для оценки времени нужен положительный доход со временем смен.'
+    $('#hours').textContent=hint
+    $('#estimateRow').hidden=!count||!daily
+    const rest=BigInt(daily)*count-gap
+    $('#estimateLabel').textContent=rest<0n?'При среднем темпе не хватит':'При среднем темпе останется'
+    $('#estimate').textContent=money(rest<0n?-rest:rest)
+  }
+  monthPlan.addEventListener('input',updatePlan)
+  dates.forEach(btn=>btn.onclick=()=>{
+    btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'))
+    updatePlan()
+  })
+  $('#resetPlan').onclick=()=>{
+    fields.forEach(input=>input.value='')
+    dates.forEach((btn,i)=>btn.setAttribute('aria-pressed',initial[i]))
+    updatePlan()
+  }
+  updatePlan()
+}
