@@ -57,7 +57,15 @@ def task(request, pk=None):
     if not pk and request.GET.get("memo", "").isdigit() and len(request.GET["memo"]) <= 15:
         source = get_object_or_404(Memo.objects.defer("content"), pk=request.GET["memo"])
     initial = {"title": (source.text or source.filename)[:200]} if source else {}
+    if source and request.method == "GET":
+        from core.dates import zone
+        from .deadline import suggest
+        due = suggest(source.text, timezone.localdate(source.created, timezone=zone()))
+        if due:
+            initial["due"] = due
     form = TaskForm(request.POST if request.method == "POST" else None, instance=obj, initial=initial)
+    if initial.get("due"):
+        form.fields["due"].label = "Срок из записи · проверьте"
     if source:
         form.instance.source = source
     with transaction.atomic():

@@ -147,6 +147,19 @@ def summarize(rows, payments):
         values = [getattr(r, key) for r in rows if getattr(r, key) is not None]
         sums[key], counts[key] = sum(values) if values else None, len(values)
     compare = [r for r in complete if r.without is not None]
+    timed_pairs = [r for r in compare if r.minutes and r.minutes > 0]
+    paired_minutes = sum(r.minutes for r in timed_pairs)
+    paid_result = sum((r.result for r in compare), ZERO)
+    gain = sum((r.impact for r in compare), ZERO)
+    bonus_stats = dict(
+        timed=len(timed_pairs),
+        hourly=ratio(sum(r.result for r in timed_pairs), paired_minutes, 60),
+        base_hourly=ratio(sum(r.without for r in timed_pairs), paired_minutes, 60),
+        per_hour=ratio(sum(r.impact for r in timed_pairs), paired_minutes, 60),
+        share=ratio(gain, paid_result, 100) if paid_result > 0 else None,
+        positive=sum(r.without <= 0 < r.result for r in compare),
+        paid=sum(r.bonus > 0 for r in compare),
+    )
     hourly, timed = weighted(complete, "minutes", 60)
     hourly_rows = [r for r in complete if r.hourly is not None]
     per_km, driven = weighted(complete, "km")
@@ -158,7 +171,7 @@ def summarize(rows, payments):
              for day, group in sorted(days.items())]
     paid = sum((p.amount for p in payments), ZERO)
     movement = (sums["cash"] or ZERO) - paid if counts["cash"] == len(rows) else None
-    return dict(sums=sums, counts=counts, n=len(rows), done=len(complete),
+    return dict(bonus_stats=bonus_stats, sums=sums, counts=counts, n=len(rows), done=len(complete),
                 high=max(hourly_rows, key=lambda r: r.hourly, default=None),
                 low=min(hourly_rows, key=lambda r: r.hourly, default=None),
                 estimates=sum(r.estimated for r in complete),

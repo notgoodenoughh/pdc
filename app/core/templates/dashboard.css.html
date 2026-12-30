@@ -60,3 +60,10 @@ html:has(.paper .desk){--ink:#172521;--dim:#55655f;--brand:#10594d;--acid:#baf99
 .desk .dueBill>div{flex:1;min-width:0}.desk .dueBill b{text-align:right;max-width:45%}
 .desk .checkShift{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px}
 .desk .tile{min-width:0}
+
+.desk .morning{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;padding:8px 0;border:1px solid var(--line);border-radius:16px;margin-bottom:16px;background:var(--sheet)}
+.desk .morning a{min-width:0;min-height:44px;padding:4px 10px;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center}
+.desk .morning a+a{border-left:1px solid var(--line)}
+.desk .morning small{font-size:12px;color:var(--muted);font-weight:400}
+.desk .morning b{font-size:15px}
+@media(max-width:390px){.desk .morning a{padding:3px 6px}.desk .morning b{font-size:14px}}

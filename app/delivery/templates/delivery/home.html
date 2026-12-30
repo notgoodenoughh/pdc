@@ -45,6 +45,14 @@
 <div class="line">С бонусами · {{ s.compared }}/{{ s.n }}<b>{{ s.with_bonus|rub }}</b></div>
 <div class="line">Без бонусов на тех же сменах<b>{{ s.without|rub }}</b></div>
 <div class="line">Влияние бонусов<b>{{ s.impact|rub }}</b></div>
+{% if s.compared %}{% with b=s.bonus_stats %}
+<div class="line">С выплатой бонуса<b>{{ b.paid }} из {{ s.compared }}</b></div>
+<div class="line">Вышли в плюс за счёт бонуса<b>{{ b.positive }}</b></div>
+{% if b.share != None %}<div class="line">Доля бонусов в результате<b class="money">{{ b.share|num }} %</b></div>{% endif %}
+{% if b.timed %}<div class="line">Влияние за час<b>{{ b.per_hour|rub }}</b></div>
+<small>С бонусом {{ b.hourly|rub }}/ч · без {{ b.base_hourly|rub }}/ч · смен со временем {{ b.timed }}</small>{% endif %}
+{% endwith %}{% endif %}
+{% if s.compared < s.n %}<p>Для сравнения нужен итог смены и выплаченный бонус. Если выплаты не было, укажите 0.</p>{% endif %}
 </details>
 <details class="dayTrend"><summary>Динамика по дням</summary>
 <div class="bars scroll" aria-hidden="true" hidden></div>

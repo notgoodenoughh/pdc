@@ -3,7 +3,8 @@ const iphone=process.argv.includes('--iphone')
 const {execFileSync,spawn}=require('child_process'),fs=require('fs'),path=require('path'),assert=require('assert'),{once}=require('events')
 fs.mkdirSync('private',{recursive:true})
 const root=fs.mkdtempSync(path.resolve('private/qa-')),pw=require('crypto').randomBytes(20).toString('hex')
-const py=path.resolve('.venv/Scripts/python.exe'), url='http://127.0.0.1:18765'
+const port=process.argv.includes('--daily')?'18769':'18765'
+const py=path.resolve('.venv/Scripts/python.exe'), url='http://127.0.0.1:'+port
 let server,browser
 process.env.PDC_DATA=root
 const marker=path.join(root,'success.json')
@@ -16,7 +17,7 @@ if(iphone){
 }
 function manage(...args){execFileSync(py,['app/manage.py',...args])}
 async function start(){
-server=spawn(py,['app/manage.py','serve','--port','18765'],{stdio:'inherit'})
+server=spawn(py,['app/manage.py','serve','--port',port],{stdio:'inherit'})
 for(let i=0;i<60;i++){if(server.exitCode!==null)throw Error('server exited');try{if((await fetch(url+'/login/')).ok)return}catch{}await new Promise(r=>setTimeout(r,100))}
 throw Error('server')
 }
@@ -39,6 +40,7 @@ await page.click('button')
 await page.waitForSelector('.desk .notes')
 }
 await enter()
+if(process.argv.includes('--daily'))return require('./daily.cjs')(page,url,manage,iphone)
 if(process.argv.includes('--finance'))return require('./finance.cjs')(page,url,manage,iphone)
 if(process.argv.includes('--speech')){
   execFileSync(py,['ops/speech_assets.py',root])

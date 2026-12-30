@@ -7,14 +7,22 @@
 {% csrf_token %}<label class="btn upload">↑ Загрузить<input id="picker" type="file" multiple></label></form></div>
 <noscript>Для загрузки включите JavaScript.</noscript>
 <progress id="transfer" hidden></progress><p role="status" id="feedback" class="status"></p>
-<form class="search" method="get">{% if current %}<input type="hidden" name="folder" value="{{ current.pk }}">{% endif %}{% if stars %}<input type="hidden" name="view" value="stars">{% endif %}
-<input type="search" aria-label="Поиск по имени" name="q" value="{{ q }}" placeholder="Поиск по имени" maxlength="220"><button class="secondary">Найти</button></form>
+<form method="get"><div class="search">{% if current %}<input type="hidden" name="folder" value="{{ current.pk }}">{% endif %}{% if stars %}<input type="hidden" name="view" value="stars">{% endif %}
+<input type="search" aria-label="Поиск по имени" name="q" value="{{ q }}" placeholder="Поиск по имени" maxlength="220"><button class="secondary">Найти</button></div>
+<details class="fileFilters" {% if kind or sort or loose %}open{% endif %}><summary>Фильтры и порядок</summary>
+<div class="filterGrid">
+<select name="type" aria-label="Тип файла"><option value="">Все типы</option><option value="receipts" {% if kind == "receipts" %}selected{% endif %}>Чеки платежей</option>{% for key,value in types.items %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
+<select name="sort" aria-label="Порядок файлов"><option value="">Сначала новые</option>{% for key,value in sorts.items %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
+{% if not current %}<label><input type="checkbox" name="loose" value="1" {% if loose %}checked{% endif %}> Без папки</label>{% endif %}
+<button>Применить</button>
+{% if filtered %}<a href="/files/?{% if current %}folder={{ current.pk }}{% endif %}{% if stars %}&amp;view=stars{% endif %}">Сбросить</a>{% endif %}
+</div></details></form>
 <div class="tools top"><a href="/files/" {% if not stars and not current %}aria-current="page"{% endif %}>Недавние</a><a href="?view=stars" {% if stars %}aria-current="page"{% endif %}>Избранное</a><a href="{% url 'files:folder' %}">Новая папка</a></div>
 <section class="listing">
 {% if current %}<div class="row"><h2>{{ current.name }}</h2><a href="{% url 'files:rename' current.pk %}">Переименовать</a></div>{% endif %}
-{% if folders and not current and not stars %}<details {% if not q %}open{% endif %}><summary>Папки</summary>
+{% if folders and not current and not stars and not filtered %}<details {% if not q %}open{% endif %}><summary>Папки</summary>
 <div class="shelf">{% for f in folders %}<div class="folder"><a href="?folder={{ f.pk }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M1 6a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z"/><path d="M1 9h22" stroke="white" opacity=".6"/></svg><strong>{{ f.name }}</strong><small>Файлов · {{ f.files }}</small></a></div>{% endfor %}</div></details>{% endif %}
-{% if page %}<h2 class="filelist">{% if q %}Найдено{% elif stars %}Избранное{% else %}Недавние{% endif %} · {{ page.paginator.count }}</h2>{% endif %}
+{% if page %}<h2 class="filelist">{% if filtered %}Найдено{% elif stars %}Избранное{% else %}Недавние{% endif %} · {{ page.paginator.count }}</h2>{% endif %}
 {% for doc in page %}
 <div class="item"><form method="post" action="{% url 'files:star' doc.pk %}?{{ request.GET.urlencode }}">{% csrf_token %}<input type="hidden" name="revision" value="{{ doc.revision }}">
 {% if doc.favorite %}<input type="hidden" name="remove" value="1">{% endif %}
@@ -23,7 +31,7 @@
 <small>{{ doc.blob.size|filesizeformat }} · {{ doc.created|date:"d.m.Y" }}{% if doc.folder and not current %} · {{ doc.folder }}{% endif %}{% if doc.awaiting %} · ждёт копии{% endif %}</small></div>
 <details name="options"><summary aria-label="Действия с файлом {{ doc.name }}">•••</summary><div class="tools"><a href="{% url 'files:download' doc.pk %}" download="{{ doc.name }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Скачать</span></a><button type="button" class="share" data-name="{{ doc.name }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M7 11H4v10h16V11h-3"/></svg><span>Поделиться</span></button><a href="{% url 'files:edit' doc.pk %}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg><span>Изменить</span></a></div></details>
 </div>
-{% empty %}<p>{% if q %}Совпадений нет.{% elif stars %}Отметьте файл звёздочкой.{% else %}Загрузите файл с телефона или компьютера.{% endif %}</p>{% endfor %}
+{% empty %}<p>{% if filtered %}Совпадений нет.{% elif stars %}Отметьте файл звёздочкой.{% else %}Загрузите файл с телефона или компьютера.{% endif %}</p>{% endfor %}
 <div class="row">{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}">← Назад</a>{% endif %}{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}">Дальше →</a>{% endif %}</div>
 {% if inbox %}<details><summary>Из входящих · {{ inbox|length }}</summary>{% for memo in inbox %}<div class="row"><a href="{% url 'desk:file' memo.pk %}">{{ memo.filename }}</a><form method="post" action="{% url 'files:import' memo.pk %}">{% csrf_token %}<button class="secondary">В файлы</button></form></div>{% endfor %}</details>{% endif %}
 </section>

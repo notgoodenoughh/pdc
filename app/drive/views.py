@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
-from django.db.models import Count, Sum, F
+from django.db.models import Count, Sum, F, Q
 from django.http import FileResponse, Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -36,6 +36,18 @@ def clean_name(name, limit=220):
     return name
 
 
+TYPES = {
+    "pdf": ("PDF", "pdf"),
+    "images": ("Изображения", "png jpg jpeg heic heif gif webp avif tif tiff bmp svg"),
+    "docs": ("Тексты", "doc docx odt txt md rtf pages"),
+    "tables": ("Таблицы", "csv xls xlsx ods numbers"),
+    "media": ("Аудио и видео", "mp3 wav ogg m4a aac flac opus mp4 mov mkv webm avi"),
+    "archives": ("Архивы", "zip rar 7z tar gz bz2 xz"),
+}
+SORT = {"size": ("Сначала крупные", "-blob__size"), "old": ("Сначала старые", "created"),
+        "name": ("По названию", "name")}
+
+
 def home(request):
     folders = Folder.objects.annotate(files=Count("document")).order_by("name")
     selected = request.GET.get("folder", "")
@@ -48,6 +60,20 @@ def home(request):
         items = items.filter(folder=current)
     if mode == "stars":
         items = items.filter(favorite=True)
+    kind = request.GET.get("type", "")
+    sort = request.GET.get("sort", "")
+    loose = request.GET.get("loose") == "1" and not current
+    if loose:
+        items = items.filter(folder=None)
+    if kind in TYPES:
+        extensions = Q()
+        for suffix in TYPES[kind][1].split():
+            extensions |= Q(name__iendswith="." + suffix)
+        items = items.filter(extensions)
+    elif kind == "receipts":
+        items = items.filter(receipt_payments__isnull=False).distinct()
+    if sort in SORT:
+        items = items.order_by(SORT[sort][1], "-pk")
     if query:
         items = [item for item in items if query.casefold() in item.name.casefold()]
     page = Paginator(items, 30).get_page(request.GET.get("page"))
@@ -70,6 +96,8 @@ def home(request):
     used = Blob.objects.aggregate(n=Sum("size"))["n"] or 0
     return render(request, "drive/home.html", dict(
         folders=folders, current=current, page=page, params=params.urlencode(), q=query,
+        kind=kind, sort=sort, loose=loose, types=TYPES, sorts=SORT,
+        filtered=bool(query or kind or sort or loose),
         stars=mode == "stars", used=used, free=shutil.disk_usage(settings.DATA).free,
         inbox=Memo.objects.filter(content__isnull=False, processed=False).exclude(filename="").defer("content", "text"),
         limit=LIMIT, chunk=CHUNK))

@@ -116,12 +116,22 @@ def edit(request, form_class, page):
         from garage.views import alerts
         day = timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date()
         from bills.plan import schedule
-        next_bill = Bill.objects.filter(closed=False).first()
+        from delivery.models import Schedule, Shift
+        bills = Bill.objects.filter(closed=False)
+        next_bill = bills.first()
+        due = list(bills.filter(due__lte=day))
+        for bill in due:
+            plan = schedule(bill)
+            bill.next_amount = plan[0].amount if plan else bill.amount
+        tasks = Task.objects.filter(completed__isnull=True, due__lte=day)
+        planned = Schedule.objects.filter(month=day.replace(day=1)).values_list("days", flat=True).first()
+        outing = day.isoformat() in (planned or []) and not Shift.objects.filter(day=day, archived=False).exists()
         if next_bill:
             rows = schedule(next_bill)
             next_bill.next_amount = rows[0].amount if rows else next_bill.amount
         attention = dict(wages=sum(w.amount for w in Paycheck.in_month(day)), next_bill=next_bill,
-                         todo=Task.objects.filter(completed__isnull=True, due__lte=day)[:4],
+                         todo=tasks[:4], task_count=tasks.count(), outing=outing,
+                         due_bills=due, due_sum=sum(b.next_amount for b in due),
                          unread=Memo.objects.filter(processed=False).count(), car_due=alerts(day)[:3])
     return render(request, page + ".html", {
         **attention,

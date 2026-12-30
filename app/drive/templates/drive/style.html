@@ -53,3 +53,9 @@
 #fileSheet .tools :is(a,button):active{background:var(--wash)}
 .item .tools svg{display:none}
 #fileSheet .tools svg{width:21px;height:21px}
+
+.drive .fileFilters summary{font-size:14px;color:var(--green)}
+.drive .filterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-items:center;gap:8px}
+.drive .filterGrid :is(select,label,a,button){min-width:0;margin:0;min-height:44px}
+.drive .filterGrid :is(label,a){display:flex;align-items:center;justify-content:center;gap:6px}
+.drive .filterGrid input{width:20px;margin:0}
