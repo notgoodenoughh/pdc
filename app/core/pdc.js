@@ -415,7 +415,7 @@ if(capture){
     if(!signed&&localStorage.getItem('pdc-device')!=='yes')feedback('Перед работой без сети войдите в PDC на этом устройстве.')
   }catch{}
   const shared=location.hash.startsWith('#text=')?location.hash.slice(6):''
-  if(shared){
+  if(shared&&capture.elements.text){
     history.replaceState(null,'','/capture/')
     try{capture.elements.text.value=decodeURIComponent(shared)}
     catch{feedback('Не удалось прочитать текст. Вставьте его вручную.')}

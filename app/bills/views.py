@@ -2,13 +2,12 @@ from datetime import date, timedelta
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.views.decorators.http import require_http_methods
-from drive.models import Document
+from core.modules import enabled
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 from core.dates import today
-from desk.calendar import deadlines
 from core.records import persist
 from .forms import BillForm, PayForm, apply_payment
 from .models import Bill, Payment, BalanceReading, Paycheck, scope_label
@@ -17,7 +16,7 @@ from .plan import schedule, events, month, previous_plan, debt_changes
 
 @require_safe
 def finances(request):
-    from .monthly import overview, planning
+    from .monthly import overview
 
     day = today()
     try:
@@ -29,7 +28,8 @@ def finances(request):
     scope = request.GET.get("scope")
     scope = scope if scope in ("ip", "me") else ""
     context = overview(start, day, scope)
-    if not scope and not context["past"]:
+    if enabled("delivery") and not scope and not context["past"]:
+        from delivery.outlook import planning
         context["plan"] = planning(start, day, context["current"]["shift_days"])
     return render(request, "bills/month.html", context)
 
@@ -68,7 +68,8 @@ def home(request):
                     bucket["planned"] += b.amount
                     if bucket["day"] == start:
                         calendar.extend(entries)
-    if not scope:
+    if not scope and enabled("desk"):
+        from desk.calendar import deadlines
         calendar.extend(deadlines(start, month(start, 1, 1)))
     calendar.sort(key=lambda event: event[0])
     payments = Payment.objects.filter(reversed_at=None, day__year=start.year)
@@ -143,7 +144,7 @@ def detail(request, pk):
     rows = schedule(b)
     return render(request, "bills/detail.html", dict(
         b=b, rows=rows, interest=sum(r.interest for r in rows), total=sum(r.amount for r in rows),
-        last=rows[-1] if rows else None, payments=b.payments.select_related("receipt")))
+        last=rows[-1] if rows else None, payments=b.payments.select_related("receipt") if enabled("drive") else b.payments.all()))
 
 
 def compare(request, pk, payment_id):
@@ -240,6 +241,9 @@ def undo(request, pk):
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def receipt(request, pk, payment_id):
+    if not enabled("drive"):
+        raise Http404
+    from drive.models import Document
     p = get_object_or_404(Payment.objects.select_related("receipt"), pk=payment_id, bill_id=pk)
     back = f"/bills/{pk}/#payment-{p.pk}"
     if request.method == "POST":
@@ -279,8 +283,12 @@ def export(request):
         before = row["before"]
         row["recorded_name"] = before.get("name")
         row["recorded_scope"] = scope_label(before)
-    data["receipts"] = list(Document.objects.filter(receipt_payments__isnull=False).distinct().values(
-        "id", "name", "folder_id", "blob_id", "blob__digest", "blob__size"))
+        if not enabled("drive"):
+            row.pop("receipt_id", None)
+    if enabled("drive"):
+        from drive.models import Document
+        data["receipts"] = list(Document.objects.filter(receipt_payments__isnull=False).distinct().values(
+            "id", "name", "folder_id", "blob_id", "blob__digest", "blob__size"))
     response = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "indent": 2})
     response["Content-Disposition"] = 'attachment; filename="obligations.json"'
     return response

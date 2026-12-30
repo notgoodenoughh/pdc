@@ -1,4 +1,4 @@
-{% load delivery_ui %}
+{% load pdc_ui %}
 <section>
 <details id="monthPlan" data-base="{{ after|default_if_none:0|kopecks }}" data-earnings="{{ plan.earnings|kopecks }}" data-minutes="{{ plan.minutes|stringformat:'d' }}" data-day="{{ plan.average|kopecks }}">
 <summary>План на {{ start|date:"F"|lower }}</summary>

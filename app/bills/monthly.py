@@ -2,16 +2,15 @@
 from datetime import timedelta
 from decimal import Decimal as D
 from .models import Bill, Payment, Paycheck
-from .plan import events, month, schedule
-from delivery.finance import calculate, ratio
-from delivery.models import Schedule, Shift, Payment as TripPayment
+from .plan import events, month, schedule, money
+from core.modules import enabled
 
 
 def month_facts(start, today, scope):
     end = min(month(start, 1, 1) - timedelta(days=1), today)
     section = (start, end)
     include_work = scope != "ip"
-    include_delivery = not scope
+    include_delivery = not scope and enabled("delivery")
     wages = list(Paycheck.objects.filter(archived=False, day__range=section)) if include_work else []
     salary = sum((w.amount for w in wages if w.kind == "salary"), D(0))
     advance = sum((w.amount for w in wages if w.kind == "advance"), D(0))
@@ -23,8 +22,8 @@ def month_facts(start, today, scope):
     rows = []
     separate = []
     if include_delivery:
-        rows = [calculate(s) for s in Shift.objects.filter(day__range=section, archived=False)]
-        separate = list(TripPayment.objects.filter(day__range=section, archived=False))
+        from delivery.outlook import facts
+        rows, separate = facts(section)
     complete = [r for r in rows if r.result is not None]
     delivery = sum((r.result for r in complete), D(0))
     income = salary + advance + delivery
@@ -64,28 +63,7 @@ def overview(start, today, scope):
     after = None if past or (result is None and not upcoming) else (result or D(0))-due
     loan_total = current["loans"] + sum((a for _, a, b in upcoming if b.kind == "loan"), D(0))
     income = current["income"]
-    load = ratio(loan_total, income, 100) if income and income > 0 and not current["incomplete"] else None
+    load = money(loan_total * 100 / income) if income and income > 0 and not current["incomplete"] else None
     return dict(loan_total=loan_total, load=load, current=current, previous=previous, past=past, upcoming=upcoming, overdue=overdue,
                 due=due, after=after, scope=scope, today=today, start=start,
                 debt_start=start-timedelta(days=1), following=month(start,1,1), prev=previous["start"])
-
-
-def planning(start, today, worked):
-    """Базовый темп на один рабочий день без будущих бонусов."""
-    first = max(today,start)
-    last = month(start,1,1)-timedelta(days=1)
-    selected = set(Schedule.objects.filter(month=start).values_list("days",flat=True).first() or [])
-    days = [(first+timedelta(days=i)) for i in range((last-first).days+1)]
-    days = [(d, d.isoformat() in selected) for d in days if d not in worked]
-    history = Shift.objects.filter(archived=False,day__range=(today-timedelta(days=89),today))
-    groups = {}
-    for shift in history:
-        groups.setdefault(shift.day,[]).append(calculate(shift))
-    usable = [rows for rows in groups.values() if all(r.without is not None for r in rows)]
-    total = sum((r.without for rows in usable for r in rows),D(0))
-    timed = [rows for rows in usable if all(r.minutes and r.minutes>0 for r in rows)]
-    duration = sum(r.minutes for rows in timed for r in rows)
-    earnings = sum((r.without for rows in timed for r in rows),D(0))
-    return dict(earnings=earnings, minutes=duration, timed=len(timed), days=days, count=len(usable), samples=len(groups),
-                average=ratio(total,len(usable)) if usable else None,
-                hourly=ratio(earnings,duration,60) if duration else None)

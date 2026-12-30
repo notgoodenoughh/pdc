@@ -1,4 +1,4 @@
-{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% extends "bills/layout.html" %}{% load pdc_ui %}
 {% block title %}Финансы{% endblock %}
 {% block ledger %}
 <style>{% include 'bills/month.css.html' %}</style>
@@ -14,7 +14,7 @@
 <a href="?month={{ start|date:'Y-m' }}&scope=ip" {% if scope == 'ip' %}aria-current="page"{% endif %}>ИП</a>
 </div>
 {% if start|date:'Y-m' != today|date:'Y-m' %}<a class="thisMonth" href="?scope={{ scope }}">Вернуться к текущему месяцу</a>{% endif %}
-{% if scope %}<small>Доставка показана только в «Все».</small>{% endif %}
+{% if scope and 'delivery' in enabled %}<small>Доставка показана только в «Все».</small>{% endif %}
 <div class="slab">
 <small>{% if start > today %}По графику на месяц{% else %}После оплат · по {{ current.end|date:"j E" }}{% endif %}</small>
 <strong id="monthResult">{% if start > today %}{{ due|rub }}{% elif current.result != None %}{{ current.result|rub }}{% else %}Нет записей{% endif %}</strong>

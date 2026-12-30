@@ -1,4 +1,4 @@
-{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% extends "bills/layout.html" %}{% load pdc_ui %}
 {% block ledger %}
 <a href="/bills/{{ p.bill_id }}/">‹ {{ p.before.name|default:"Обязательство" }}</a>
 <h1>Досрочный взнос</h1>

@@ -7,7 +7,8 @@ from django.test import TestCase
 from django.utils import timezone
 from delivery.models import Schedule, Shift, Payment as TripPayment
 from .models import Paycheck, Bill, Payment
-from .monthly import overview, planning
+from .monthly import overview
+from delivery.outlook import planning
 
 
 class MonthlyTests(TestCase):

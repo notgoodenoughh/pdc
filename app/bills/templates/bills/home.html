@@ -1,4 +1,4 @@
-{% extends "bills/layout.html" %}{% load delivery_ui %}
+{% extends "bills/layout.html" %}{% load pdc_ui %}
 {% block ledger %}
 <div class="barrow"><h1>Платежи</h1><a href="#addBill">＋ Добавить</a></div>
 <div class="filters">
@@ -20,7 +20,7 @@
 {% if unknown_month %}<p class="notice">Раздел не подтверждён · в сумме за месяц {{ unknown_month|rub }}</p>{% endif %}
 <section>
 <div class="barrow calendar"><a aria-label="Предыдущий месяц" href="?scope={{ scope }}&month={{ prev|date:'Y-m' }}">‹</a><b>{{ start|date:"F Y"|capfirst }}</b><a aria-label="Следующий месяц" href="?scope={{ scope }}&month={{ following|date:'Y-m' }}">›</a></div>
-{% if not scope %}<div class="barrow"><small>Платежи и открытые задачи</small><a href="/desk/task/">＋ Задача</a></div>{% endif %}
+{% if not scope and 'desk' in enabled %}<div class="barrow"><small>Платежи и открытые задачи</small><a href="/desk/task/">＋ Задача</a></div>{% endif %}
 {% for day,amount,b in calendar %}{% if amount == None %}<a class="line" href="/desk/task/{{ b.pk }}/"><div>{{ b.title }}<small {% if day < today %}class="late"{% endif %}>{{ day|date:"j E" }} · {% if day != b.due %}повтор по плану{% else %}задача{% endif %}</small></div><span>›</span></a>
 {% else %}<a class="line" href="/bills/{{ b.pk }}/"><div>{{ b.name }}<small {% if day < today %}class="late"{% endif %}>{{ day|date:"j E" }} · {% if day < today %}не отмечено{% elif day == b.due %}ближайший{% else %}прогноз{% endif %}</small></div><b>{{ amount|rub }}</b></a>
 {% endif %}{% empty %}<small>На этот месяц записей нет.</small>{% endfor %}

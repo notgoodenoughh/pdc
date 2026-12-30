@@ -1,18 +1,18 @@
-{% extends "base.html" %}{% load delivery_ui %}
+{% extends "base.html" %}{% load pdc_ui %}
 {% block content %}
 <div class="desk">
 <div class="intro"><div><small>{{ today|date:"l, j E"|capfirst }}</small><h1>{% if space.title == "Моё пространство" %}Сегодня{% else %}{{ space.title }}{% endif %}</h1></div>
 {% for href,label in modules %}{% if href == "/delivery/" %}<a class="record" href="{% url 'delivery:new' %}">＋ Смена</a>{% endif %}{% endfor %}</div>
 {% if vault.warning %}<a class="caution" href="{% url 'data' %}#vault"><b>{{ vault.warning }}</b> {% if vault.date %}Снимок от {{ vault.date }}.{% endif %} Проверить →</a>{% endif %}
-<div class="morning" aria-label="Сводка дня">
-<a href="/desk/"><small>Задачи на день</small><b>{{ task_count }}</b></a>
-<a href="/bills/"><small>К оплате · {{ due_bills|length }}</small><b>{% if due_bills %}{{ due_sum|rub }}{% else %}Нет сроков{% endif %}</b></a>
-{% if outing %}<a href="/delivery/goals/"><small>Доставка</small><b>День выхода →</b></a>{% else %}<a href="/desk/?inbox=1"><small>Входящие</small><b>{{ unread }}</b></a>{% endif %}
-</div>
-<div class="board">
-<div class="income">{% for href,label in modules %}{% if href == "/delivery/" %}{% include "delivery/dashboard.html" %}{% endif %}{% endfor %}</div>
+{% if 'desk' in enabled or 'bills' in enabled or outing %}<div class="morning" aria-label="Сводка дня">
+{% if 'desk' in enabled %}<a href="/desk/"><small>Задачи на день</small><b>{{ task_count }}</b></a>{% endif %}
+{% if 'bills' in enabled %}<a href="/bills/"><small>К оплате · {{ due_bills|length }}</small><b>{% if due_bills %}{{ due_sum|rub }}{% else %}Нет сроков{% endif %}</b></a>{% endif %}
+{% if outing %}<a href="/delivery/goals/"><small>Доставка</small><b>День выхода →</b></a>{% elif 'desk' in enabled %}<a href="/desk/?inbox=1"><small>Входящие</small><b>{{ unread }}</b></a>{% endif %}
+</div>{% endif %}
+<div class="board{% if 'delivery' not in enabled %} single{% endif %}">
+{% if 'delivery' in enabled %}<div class="income">{% for href,label in modules %}{% if href == "/delivery/" %}{% include "delivery/dashboard.html" %}{% endif %}{% endfor %}</div>{% endif %}
 <div class="agenda">
-<div class="cap"><h2>План на день</h2><a href="/desk/task/">＋ Задача</a></div>
+{% if 'desk' in enabled or 'bills' in enabled or car_due %}<div class="cap"><h2>План на день</h2>{% if 'desk' in enabled %}<a href="/desk/task/">＋ Задача</a>{% endif %}</div>{% endif %}
 <div class="tasks">
 {% for bill in due_bills %}<a class="dueBill" href="/bills/{{ bill.pk }}/"><i{% if bill.due < today %} class="late"{% endif %}></i><div><small>{% if bill.due < today %}Просрочено{% else %}Оплатить сегодня{% endif %} · {{ bill.due|date:"j E" }}</small>{{ bill.name }}</div><b>{{ bill.next_amount|rub }}</b></a>{% endfor %}
 {% if next_bill and not due_bills %}<a class="dueBill" href="{% url 'bills:detail' next_bill.pk %}"><i{% if next_bill.due < today %} class="late"{% endif %}></i>
@@ -21,10 +21,10 @@
 {% for t in todo %}<a href="/desk/task/{{ t.pk }}/"><i {% if t.due < today %}class="late"{% endif %}></i><div>{% if t.due < today %}<small>Просрочено · {{ t.due|date:"j E" }}</small>{% endif %}{{ t.title }}</div></a>{% endfor %}
 {% for e in car_due %}<a href="/garage/{{ e.pk }}/"><i class="late"></i>Авто · {{ e.get_kind_display }} · {{ e.note|truncatechars:52 }}</a>{% endfor %}
 {% if task_count > 4 %}<a href="/desk/">Все задачи к сегодняшнему дню · {{ task_count }} →</a>{% endif %}
-{% if not todo and not car_due and not due_bills and not outing %}<a href="/desk/"><i></i>На сегодня задач нет</a>{% endif %}
+{% if 'desk' in enabled %}{% if not todo and not car_due and not due_bills and not outing %}<a href="/desk/"><i></i>На сегодня задач нет</a>{% endif %}{% endif %}
 {% for href,label in modules %}{% if href == "/bills/" %}<a class="incoming" href="/bills/month/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5m7 5V4m7 12V8"/></svg>Финансы за месяц</a><a class="incoming" href="/bills/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M7 16h4"/></svg>Платежи</a>{% endif %}{% endfor %}
-<a class="incoming" href="{% if wages %}/bills/#salary{% else %}/bills/salary/{% endif %}">Зарплата · {{ today|date:"M" }}{% if wages %}<b>{{ wages|rub }}</b>{% else %}<b>＋ Выплата</b>{% endif %}</a>
-<a class="incoming" href="/desk/?inbox=1"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Входящие{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
+{% if 'bills' in enabled %}<a class="incoming" href="{% if wages %}/bills/#salary{% else %}/bills/salary/{% endif %}">Зарплата · {{ today|date:"M" }}{% if wages %}<b>{{ wages|rub }}</b>{% else %}<b>＋ Выплата</b>{% endif %}</a>{% endif %}
+{% if 'desk' in enabled %}<a class="incoming" href="/desk/?inbox=1"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Входящие{% if unread %}<b>{{ unread }}</b>{% endif %}</a>{% endif %}
 </div>
 <details class="notes" {% if form.errors or conflict %}open{% endif %}>
 <summary><svg viewBox="0 0 24 24"><path d="M14 4H4v16h16V10M10 14l1-4 8-8 3 3-8 8z"/></svg>Блокнот</summary>

@@ -4,6 +4,9 @@
 <section><form method="post">{% csrf_token %}{% include "errors.html" %}
 {% for field in form.visible_fields %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endfor %}
 <button>Сохранить</button></form></section>
+<section><details><summary>Модули · {{ enabled|length }} из {{ catalog|length }}</summary>
+{% for package,prefix,label in catalog %}<div class="row"><span>{{ label }}</span><small>{% if package in enabled %}Включён{% else %}Отключён{% endif %}</small></div>{% endfor %}
+</details></section>
 <section><h2>Значок на iPhone</h2>
 <p>Откройте главную в Safari и выберите «Поделиться» → «На экран Домой».</p>
 <details><summary>Если вместо значка осталась буква</summary>

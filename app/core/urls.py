@@ -1,17 +1,24 @@
 from django.conf import settings
 from django.urls import include, path
 
-from . import views, sync, extra, assets, voice
+from . import views, sync, extra, assets
+from .modules import enabled
 
 def module_routes(modules):
     return [path(prefix + "/", include((package + ".urls", prefix)))
             for package, prefix, _ in modules]
 
 
-urlpatterns = [
-    path("voice/", voice.page),
-    path("voice/command/", voice.command),
-    path("voice/assets/<str:version>/<str:name>", voice.asset),
+urlpatterns = []
+if enabled("delivery"):
+    from . import voice
+    urlpatterns += [
+        path("voice/", voice.page),
+        path("voice/command/", voice.command),
+        path("voice/assets/<str:version>/<str:name>", voice.asset),
+    ]
+
+urlpatterns += [
     path("manifest.webmanifest", assets.manifest),
     path("settings/PDC-shortcut.mobileconfig", assets.iphone_shortcut),
     path("apple-touch-icon-180x180.png", assets.icon, {"size": 180}),

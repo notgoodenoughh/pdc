@@ -14,12 +14,12 @@
 <section class="exports"><h2>Экспорт</h2>
 <div class="dataset"><span>Блокнот и настройки</span><a aria-label="Блокнот и настройки, JSON" href="{% url 'export' 'json' %}">JSON</a><a aria-label="Блокнот и настройки, CSV" href="{% url 'export' 'csv' %}">CSV</a></div>
 {% for href,label in modules %}{% if href == "/delivery/" %}<div class="dataset"><span>Доставка</span><a aria-label="Доставка, JSON" href="{{ href }}export/json/">JSON</a><a aria-label="Смены, CSV" href="{{ href }}export/csv/">CSV</a></div>{% endif %}{% endfor %}
-<div class="dataset"><span>Кредиты и платежи</span><a href="/bills/export/" aria-label="Кредиты и платежи, JSON">JSON</a></div>
-<div class="dataset"><span>Дела и автомобиль</span><a href="/organizer.json" aria-label="Дела и автомобиль, JSON">JSON</a></div>
+{% if 'bills' in enabled %}<div class="dataset"><span>Кредиты и платежи</span><a href="/bills/export/" aria-label="Кредиты и платежи, JSON">JSON</a></div>{% endif %}
+{% if 'desk' in enabled or 'garage' in enabled %}<div class="dataset"><span>{% if 'desk' in enabled and 'garage' in enabled %}Дела и автомобиль{% elif 'desk' in enabled %}Дела{% else %}Автомобиль{% endif %}</span><a href="/organizer.json" aria-label="{% if 'desk' in enabled and 'garage' in enabled %}Дела и автомобиль{% elif 'desk' in enabled %}Дела{% else %}Автомобиль{% endif %}, JSON">JSON</a></div>{% endif %}
 <details class="explain"><summary>Что входит в выгрузку</summary>
-<p>JSON доставки содержит смены, цели и сценарии. В CSV только смены. Пароль, сеансы и сами вложения в экспорт не входят.</p></details></section>
+<p>{% if 'delivery' in enabled %}JSON доставки содержит смены, цели и сценарии. В CSV только смены.{% endif %} Пароль, сеансы и сами вложения в экспорт не входят.</p></details></section>
 <section class="stack"><h2>Локальная копия</h2>
 {% if latest %}<small>Последняя (UTC)<br><strong>{{ latest.name }}</strong></small>{% endif %}
-<p>База и файлы хранятся здесь без шифрования. В копии есть данные входа и сеансов. Не передавайте её другим.</p>
+<p>Копия включает и отключённые разделы. База и файлы хранятся здесь без шифрования. В копии есть данные входа и сеансов. Не передавайте её другим.</p>
 <form method="post" action="{% url 'backup' %}">{% csrf_token %}<button>Создать копию</button></form>
 </section></div>{% endblock %}

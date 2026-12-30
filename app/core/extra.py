@@ -6,8 +6,8 @@ from django.http import JsonResponse
 from core.dates import zone
 from django.utils import timezone
 from core.backup_status import backup_status, certificate_status
-from desk.models import Task, Memo
-from garage.models import Car, Entry
+from .modules import enabled
+from django.http import Http404
 
 
 def read_value(name, converter=str):
@@ -94,9 +94,17 @@ def system(request):
 def export(request):
     def rows(model):
         return list(model.objects.values(*(f.attname for f in model._meta.fields if f.name != "token")))
-    response = JsonResponse(dict(version=1, car=rows(Car),
-        events=rows(Entry), tasks=rows(Task),
-        inbox=list(Memo.objects.values("id", "text", "filename", "processed", "created", "updated"))),
+    data = {"version": 1}
+    if enabled("garage"):
+        from garage.models import Car, Entry
+        data.update(car=rows(Car), events=rows(Entry))
+    if enabled("desk"):
+        from desk.models import Task, Memo
+        data.update(tasks=rows(Task), inbox=list(Memo.objects.values(
+            "id", "text", "filename", "processed", "created", "updated")))
+    if len(data) == 1:
+        raise Http404
+    response = JsonResponse(data,
         json_dumps_params={"ensure_ascii": False, "indent": 2})
     response["Content-Disposition"] = 'attachment; filename="organizer.json"'
     return response

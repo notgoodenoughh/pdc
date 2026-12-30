@@ -11,17 +11,20 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
-from delivery import commands as delivery
+from .modules import enabled
 from .dates import today
 
 log = logging.getLogger("pdc.input")
-MODULES = {"delivery": delivery}
+MODULES = {}
+if enabled("delivery"):
+    from delivery import commands as delivery
+    MODULES["delivery"] = delivery
 VERSION = "c2e03f26"
 ASSETS = {"tinyasr.wasm", "en-ru-uk.tzf.gz", "silero_vad.onnx.gz"}
 
 
 def draft(text, source, owner, ident, day, previous=None):
-    if not text.strip() or len(text) > 1200:
+    if not enabled("delivery") or not text.strip() or len(text) > 1200:
         raise ValueError
     # Ровно один зарегистрированный модуль. Другие команды не исполняются.
     module = "delivery"
@@ -45,7 +48,7 @@ def summary(cmd):
 
 
 def confirm(cmd, owner):
-    if (cmd["schema_version"] != 1 or cmd["owner"] != owner or
+    if (not enabled(cmd["module"]) or cmd["schema_version"] != 1 or cmd["owner"] != owner or
             not 0 <= timezone.now().timestamp()-cmd["received"] <= 900):
         return None
     result = MODULES[cmd["module"]].execute(cmd)

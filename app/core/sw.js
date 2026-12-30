@@ -1,6 +1,6 @@
 // Список общих ресурсов берётся из той же сборки, что и разметка.
 const files=['/capture/', '__CSS__', '__JS__']
-const cacheName='pdc-capture-11-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
+const cacheName='pdc-capture-12-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   await cache.addAll(files.map(path=>new Request(path,{redirect:'error'})))
@@ -30,7 +30,9 @@ async function navigation(event){
 self.addEventListener('fetch',event=>{
   const r=event.request,u=new URL(r.url)
   if(u.origin!==location.origin||r.method!=='GET')return
-  if(u.pathname==='/capture/'||(!u.search&&files.includes(u.pathname))){
+  if(u.pathname==='/capture/'){
+    event.respondWith(navigation(event))
+  }else if(!u.search&&files.includes(u.pathname)){
     event.respondWith((async()=>{
       const saved=await caches.match(u.pathname,{cacheName})
       if(saved)return saved

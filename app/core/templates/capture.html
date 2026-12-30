@@ -3,16 +3,16 @@
 {% include "icons.html" %}
 <title>Быстрая запись · PDC</title><style>{% include "style.html" %}{% include "mobile.css.html" %}{% include "paper.html" %}
 [hidden]{display:none!important}.capture .btn{width:100%}.capture h1{font-size:26px}
-{% include "delivery/shift.css.html" %}</style><script src="{{ ui.js }}" defer></script></head>
+{% if 'delivery' in enabled %}{% include "delivery/shift.css.html" %}{% endif %}</style><script src="{{ ui.js }}" defer></script></head>
 <body class="paper">
 {% include "header.html" with capture=True only %}
 <main class="wrap narrow capture"><h1>Быстрая запись</h1>
 <output id="sync"></output><section>
-<label for="mode">Что записать</label>
-<select id="mode"><option value="memo">Во входящие</option><option value="car-entry">Заправку</option><option value="shift">Смену</option><option value="task">Задачу</option></select>
+{% if can_capture %}<label for="mode">Что записать</label>
+<select id="mode">{% if 'desk' in enabled %}<option value="memo">Во входящие</option>{% endif %}{% if 'garage' in enabled %}<option value="car-entry">Заправку</option>{% endif %}{% if 'delivery' in enabled %}<option value="shift">Смену</option>{% endif %}{% if 'desk' in enabled %}<option value="task">Задачу</option>{% endif %}</select>
 <form id="capture" autocomplete="off" method="post" class="journal">
 <div data-for="shift car-entry"><label>Дата<input type="date" name="day" required></label></div>
-<div data-for="shift"><input type="hidden" name="basis" value="net">
+{% if 'delivery' in enabled %}<div data-for="shift"><input type="hidden" name="basis" value="net">
 <label>Чистый итог Яндекс Про, ₽<input name="amount" inputmode="decimal" required></label>
 <label>Пробег, км<input name="km" inputmode="decimal"></label>
 {% include "delivery/times.html" %}
@@ -20,14 +20,14 @@
 <details><summary>Топливо и расходы</summary><label>Расход, л/100 км<input name="burn" inputmode="decimal"></label>
 <label>Цена, ₽/л<input name="price" inputmode="decimal"></label>
 <label><input name="zero_costs" type="checkbox" checked> Пустые расходы и вывод — ноль</label></details>
-<p>Без расходов сохранится черновик.</p></div>
-<div data-for="car-entry"><input name="kind" value="fuel" type="hidden">
+<p>Без расходов сохранится черновик.</p></div>{% endif %}
+{% if 'garage' in enabled %}<div data-for="car-entry"><input name="kind" value="fuel" type="hidden">
 <label>Оплачено, ₽<input name="paid" inputmode="decimal"></label>
 <label>Залито, л<input name="litres" inputmode="decimal"></label>
 <label>Пробег, км<input type="number" min="0" name="odometer"></label>
 <label>АЗС<input name="station" maxlength="100"></label>
-<label><input type="checkbox" name="full"> До полного бака</label></div>
-<div data-for="memo"><label>Заметка<textarea name="text" required maxlength="16000"></textarea></label></div>
-<div data-for="task"><label>Задача<input name="title" maxlength="200" required></label><label>Срок<input name="due" type="date"></label></div>
-<button type="submit" disabled>Сохранить</button></form></section>
+<label><input type="checkbox" name="full"> До полного бака</label></div>{% endif %}
+{% if 'desk' in enabled %}<div data-for="memo"><label>Заметка<textarea name="text" required maxlength="16000"></textarea></label></div>{% endif %}
+{% if 'desk' in enabled %}<div data-for="task"><label>Задача<input name="title" maxlength="200" required></label><label>Срок<input name="due" type="date"></label></div>{% endif %}
+<button type="submit" disabled>Сохранить</button></form>{% else %}<p>Быстрый ввод отключён.</p>{% endif %}</section>
 <p id="info" role="status"></p><details class="explain"><summary>Отправка без сети</summary><p>Когда связь вернётся, войдите в PDC в этом браузере. До отправки не очищайте данные сайта.</p></details></main></body></html>

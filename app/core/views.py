@@ -24,6 +24,7 @@ from .models import LoginWindow, Workspace
 
 
 def navigation(request):
+    from .modules import active
     from .assets import urls
     from .extra import pulse
     standard = not request.GET and request.path in (
@@ -32,7 +33,10 @@ def navigation(request):
               and request.GET["period"] in ("day", "week", "month", "all"))
     calendar = request.path == "/delivery/goals/" and set(request.GET) == {"month"}
     quick = request.method == "GET" and (standard or period or calendar)
-    return {"quick_tab": quick, "pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
+    enabled = active()
+    capture = bool(enabled & {"desk", "delivery", "garage"})
+    return {"catalog": settings.MODULE_CATALOG, "enabled": enabled, "can_capture": capture, "can_add": capture or "drive" in enabled,
+            "quick_tab": quick, "pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
                         for _, prefix, label in settings.MODULES]}
 
 
@@ -111,28 +115,9 @@ def edit(request, form_class, page):
             form.add_error(None, "Данные изменились в другой вкладке. Скопируйте свой вариант и обновите страницу.")
     attention = {}
     if page == "home":
-        from desk.models import Task, Memo
-        from bills.models import Bill, Paycheck
-        from garage.views import alerts
+        from .modules import dashboard
         day = timezone.localtime(timezone.now(), ZoneInfo(obj.zone)).date()
-        from bills.plan import schedule
-        from delivery.models import Schedule, Shift
-        bills = Bill.objects.filter(closed=False)
-        next_bill = bills.first()
-        due = list(bills.filter(due__lte=day))
-        for bill in due:
-            plan = schedule(bill)
-            bill.next_amount = plan[0].amount if plan else bill.amount
-        tasks = Task.objects.filter(completed__isnull=True, due__lte=day)
-        planned = Schedule.objects.filter(month=day.replace(day=1)).values_list("days", flat=True).first()
-        outing = day.isoformat() in (planned or []) and not Shift.objects.filter(day=day, archived=False).exists()
-        if next_bill:
-            rows = schedule(next_bill)
-            next_bill.next_amount = rows[0].amount if rows else next_bill.amount
-        attention = dict(wages=sum(w.amount for w in Paycheck.in_month(day)), next_bill=next_bill,
-                         todo=tasks[:4], task_count=tasks.count(), outing=outing,
-                         due_bills=due, due_sum=sum(b.next_amount for b in due),
-                         unread=Memo.objects.filter(processed=False).count(), car_due=alerts(day)[:3])
+        attention = dashboard(day)
     return render(request, page + ".html", {
         **attention,
         "form": form, "space": obj, "conflict": status == 409,

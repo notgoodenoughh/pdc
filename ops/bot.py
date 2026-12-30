@@ -85,6 +85,9 @@ def pair():
 
 
 def handle(update, state, now):
+    from core.modules import enabled
+    if not enabled("desk"):
+        return
     from desk.telegram import accept_text
     msg = update.get("message") or {}
     chat, sender = msg.get("chat", {}), msg.get("from", {})
@@ -103,10 +106,13 @@ def handle(update, state, now):
         return
     if uid != state["owner"] or msg.get("message_id", 0) <= state["bound"]:
         return
-    from desk.voice import process
-    reply = process(msg, state, now, download)
-    if reply is not None:
-        return reply
+    if enabled("delivery"):
+        from desk.voice import process
+        reply = process(msg, state, now, download)
+        if reply is not None:
+            return reply
+    elif state.pop("command", None) or any(key in msg for key in ("voice", "video_note", "audio")):
+        return "Голосовые команды отключены."
     if not text or text.lstrip().startswith("/"):
         return "Принимаю обычный текст. Для файлов используйте PDC."
     if accept_text(update, uid):
@@ -115,6 +121,9 @@ def handle(update, state, now):
 
 
 def remind(state, now):
+    from core.modules import enabled
+    if not enabled("desk"):
+        return
     from core.dates import zone
     from core.backup_status import backup_status
     from desk.models import Task
@@ -137,6 +146,11 @@ def status(value):
 
 
 def cycle(state):
+    from core.modules import enabled
+    if not enabled("desk"):
+        status("disabled")
+        time.sleep(60)
+        return
     from django.utils.timezone import now
     from django.db import close_old_connections
     close_old_connections()

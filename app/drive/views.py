@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from core.records import RecordForm, persist
 from storage import verify_file
-from desk.models import Memo
+from core.modules import enabled
 from .models import Blob, Document, Folder
 
 MIB = 1024 ** 2
@@ -71,6 +71,8 @@ def home(request):
             extensions |= Q(name__iendswith="." + suffix)
         items = items.filter(extensions)
     elif kind == "receipts":
+        if not enabled("bills"):
+            raise Http404
         items = items.filter(receipt_payments__isnull=False).distinct()
     if sort in SORT:
         items = items.order_by(SORT[sort][1], "-pk")
@@ -91,6 +93,10 @@ def home(request):
                                  or marker.read_text() != item.blob.digest)
             except OSError:
                 item.awaiting = True
+    inbox = []
+    if enabled("desk"):
+        from desk.models import Memo
+        inbox = Memo.objects.filter(content__isnull=False, processed=False).exclude(filename="").defer("content", "text")
     params = request.GET.copy()
     params.pop("page", None)
     used = Blob.objects.aggregate(n=Sum("size"))["n"] or 0
@@ -99,7 +105,7 @@ def home(request):
         kind=kind, sort=sort, loose=loose, types=TYPES, sorts=SORT,
         filtered=bool(query or kind or sort or loose),
         stars=mode == "stars", used=used, free=shutil.disk_usage(settings.DATA).free,
-        inbox=Memo.objects.filter(content__isnull=False, processed=False).exclude(filename="").defer("content", "text"),
+        inbox=inbox,
         limit=LIMIT, chunk=CHUNK))
 
 
@@ -247,6 +253,9 @@ def star(request, pk):
 
 @require_POST
 def import_memo(request, pk):
+    if not enabled("desk"):
+        raise Http404
+    from desk.models import Memo
     item = get_object_or_404(Memo, pk=pk, content__isnull=False)
     revision = request.POST.get("process_revision")
     if revision is not None and (item.processed or str(item.revision) != revision):

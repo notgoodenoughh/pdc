@@ -1,25 +1,25 @@
-<div class="quickbar"><a class="plain" href="/capture/">Без сети</a><button type="button" data-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Добавить</button></div>
+{% if can_add %}<div class="quickbar">{% if can_capture %}<a class="plain" href="/capture/">Без сети</a>{% endif %}<button type="button" data-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Добавить</button></div>{% endif %}
 <nav class="mobiletabs" aria-label="Быстрые действия">
 <a href="/" {% if request.path == "/" %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Сегодня</a>
-<a href="/delivery/" {% if '/delivery/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4"/></svg>Доставка</a>
-<button class="plus" data-open type="button" aria-label="Добавить" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-<a href="/files/" {% if '/files/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10H3z"/></svg>Файлы</a>
+{% if 'delivery' in enabled %}<a href="/delivery/" {% if '/delivery/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4"/></svg>Доставка</a>{% endif %}
+{% if can_add %}<button class="plus" data-open type="button" aria-label="Добавить" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>{% endif %}
+{% if 'drive' in enabled %}<a href="/files/" {% if '/files/' in request.path %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10H3z"/></svg>Файлы</a>{% endif %}
 <button class="plain" data-open="more" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h1m6 0h1m6 0h1" stroke-width="4"/></svg>Ещё</button></nav>
 <dialog class="actionSheet" id="addbox" aria-labelledby="box-title">
 <div class="menuHead"><h2 id="box-title">Добавить</h2><button class="plain" data-close type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <div class="shortcuts" id="create">
-<a href="/voice/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>Голос</a>
-<a href="/garage/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h12M5 21V3h9v18M5 10h9m0 3h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V8l-4-4M18 5v4h3"/></svg>Заправку</a>
-<a href="/garage/new/?kind=service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>Обслуживание</a>
-<a href="/garage/new/?kind=meter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3zM12 15l4-5M6 13h1m5-6v1"/></svg>Пробег</a>
-<a href="/delivery/payment/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h3"/></svg>Платёж</a>
-<a href="/desk/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Во входящие</a>
-<a href="/desk/task/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v9H4V5h10M9 10l3 3 9-10"/></svg>Задачу</a>
-<a href="/delivery/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Смену</a>
-<a href="/files/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM12 17v-6m-3 3 3-3 3 3"/></svg>Файл</a></div>
+{% if 'delivery' in enabled %}<a href="/voice/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>Голос</a>{% endif %}
+{% if 'garage' in enabled %}<a href="/garage/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h12M5 21V3h9v18M5 10h9m0 3h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V8l-4-4M18 5v4h3"/></svg>Заправку</a>{% endif %}
+{% if 'garage' in enabled %}<a href="/garage/new/?kind=service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>Обслуживание</a>{% endif %}
+{% if 'garage' in enabled %}<a href="/garage/new/?kind=meter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3zM12 15l4-5M6 13h1m5-6v1"/></svg>Пробег</a>{% endif %}
+{% if 'delivery' in enabled %}<a href="/delivery/payment/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h3"/></svg>Платёж</a>{% endif %}
+{% if 'desk' in enabled %}<a href="/desk/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>Во входящие</a>{% endif %}
+{% if 'desk' in enabled %}<a href="/desk/task/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v9H4V5h10M9 10l3 3 9-10"/></svg>Задачу</a>{% endif %}
+{% if 'delivery' in enabled %}<a href="/delivery/new/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Смену</a>{% endif %}
+{% if 'drive' in enabled %}<a href="/files/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM12 17v-6m-3 3 3-3 3 3"/></svg>Файл</a>{% endif %}</div>
 <div id="more" hidden><div class="shortcuts">
 {% for href,label in modules %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
 <a href="/data/">Данные</a><a href="/settings/">Настройки</a><a href="/system/">Сервер</a>
-<a href="/capture/">Ввод без сети</a><a href="/garage/profile/">Карточка авто</a></div></div></dialog>
+{% if can_capture %}<a href="/capture/">Ввод без сети</a>{% endif %}{% if 'garage' in enabled %}<a href="/garage/profile/">Карточка авто</a>{% endif %}</div></div></dialog>
 <output id="sync"></output>
-<noscript><a href="/desk/">Дела</a> · <a href="/garage/">Авто</a> · <a href="/delivery/">Доставка</a> · <a href="/data/">Данные</a> · <a href="/settings/">Настройки</a></noscript>
+<noscript>{% for href,label in modules %}<a href="{{ href }}">{{ label }}</a> · {% endfor %}<a href="/data/">Данные</a> · <a href="/settings/">Настройки</a></noscript>

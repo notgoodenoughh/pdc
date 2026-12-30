@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load delivery_ui %}
+{% extends "base.html" %}{% load pdc_ui %}
 {% block content %}<div class="row"><h1>{% if car.make or car.model %}{{ car.make }} {{ car.model }}{% else %}Автомобиль{% endif %}</h1>
 <a class="btn secondary" href="{% url 'garage:profile' %}">{% if car.revision %}Карточка авто{% else %}Заполнить карточку{% endif %}</a></div>
 <div class="actions"><a class="btn" href="{% url 'garage:new' %}">＋ Заправка</a><a class="btn secondary" href="{% url 'garage:new' %}?kind=service">＋ Обслуживание</a><a class="btn secondary" href="{% url 'garage:new' %}?kind=meter">Пробег</a></div>
@@ -23,4 +23,4 @@
 <p>Расход · {{ stats.burn|num }} л/100 км</p>
 <details class="explain"><summary>Расчёт расхода</summary><p>Между двумя последними полными баками нужны показания одометра и литры всех заправок.</p></details>
 {% if stats.inconsistent %}<p class="error">Проверьте последовательность пробега.</p>{% endif %}
-<a href="{% url 'desk:memo' %}">Прикрепить заметку</a></aside></div>{% endblock %}
+{% if 'desk' in enabled %}<a href="{% url 'desk:memo' %}">Прикрепить заметку</a>{% endif %}</aside></div>{% endblock %}

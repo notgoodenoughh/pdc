@@ -5,9 +5,11 @@ from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 from pathlib import Path
 from .records import persist
-from desk.forms import TaskForm, MemoForm
-from garage.forms import EntryForm
-from delivery.forms import ShiftForm
+from django.utils.module_loading import import_string
+from .modules import enabled
+
+FORMS = {"task": "desk.forms.TaskForm", "memo": "desk.forms.MemoForm",
+         "car-entry": "garage.forms.EntryForm", "shift": "delivery.forms.ShiftForm"}
 
 
 @login_not_required
@@ -27,8 +29,11 @@ def asset(request, name):
 def sync(request):
     if request.method == "GET":
         return JsonResponse({"csrf": get_token(request)})
-    form_type = {"car-entry": EntryForm, "task": TaskForm, "memo": MemoForm, "shift": ShiftForm}.get(
-        request.POST.get("capture_type"))
+    kind = request.POST.get("capture_type")
+    path = FORMS.get(kind)
+    if path and not enabled(path.split(".")[0]):
+        return JsonResponse({"error": "Модуль отключён. Запись осталась на устройстве."}, status=409)
+    form_type = import_string(path) if path else None
     if not form_type:
         return JsonResponse({"error": "Проверьте вид записи."}, status=400)
     form = form_type(request.POST)
@@ -36,7 +41,7 @@ def sync(request):
         error = " ".join(
             str(form.fields[k].label or "") + " " + str(err) if k in form.fields else str(err)
             for k, errors in form.errors.items() for err in errors)
-        return JsonResponse({"correct_day": form_type is ShiftForm and "day" in form.errors,
+        return JsonResponse({"correct_day": kind == "shift" and "day" in form.errors,
                              "error": error}, status=422)
     obj = persist(form)
     if obj is None:

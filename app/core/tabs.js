@@ -2,7 +2,7 @@
 function quickTabs(){
   let panel=$('#tabPanel')
   if(!panel||!signed||!window.AbortController)return
-  const paths=['/','/delivery/','/files/']
+  const paths=['/','/delivery/','/files/'].filter(path=>path==='/'||document.querySelector('.mobiletabs a[href="'+path+'"]'))
   const delivery=['/delivery/','/delivery/goals/','/delivery/plans/','/delivery/parameters/']
   const key=link=>link.pathname+link.search
   const allowed=path=>paths.includes(path)||delivery.includes(path)||

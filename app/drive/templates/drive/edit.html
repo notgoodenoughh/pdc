@@ -3,6 +3,6 @@
 {% block content %}<section class="narrow"><h2>{{ title }}</h2>
 <form method="post" class="journal">{% csrf_token %}{{ form.as_p }}
 <div class="actions"><button>Сохранить</button><a href="/files/">Отмена</a></div></form>
-{% if form.instance.pk %}{% for p in form.instance.receipt_payments.all %}
+{% if form.instance.pk and 'bills' in enabled %}{% for p in form.instance.receipt_payments.all %}
 <p><a href="/bills/{{ p.bill_id }}/#payment-{{ p.pk }}">К оплате · {{ p.before.name|default:"Обязательство" }} · {{ p.day|date:"d.m.Y" }}{% if p.reversed_at %} · отменено{% endif %}</a></p>
 {% endfor %}{% endif %}</section>{% endblock %}

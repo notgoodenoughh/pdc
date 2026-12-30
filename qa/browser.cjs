@@ -40,6 +40,7 @@ await page.click('button')
 await page.waitForSelector('.desk .notes')
 }
 await enter()
+if(process.argv.includes('--modules'))return require('./modules.cjs')({page,url,manage,iphone,start,stop})
 if(process.argv.includes('--daily'))return require('./daily.cjs')(page,url,manage,iphone)
 if(process.argv.includes('--finance'))return require('./finance.cjs')(page,url,manage,iphone)
 if(process.argv.includes('--speech')){

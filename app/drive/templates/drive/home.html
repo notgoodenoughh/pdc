@@ -11,7 +11,7 @@
 <input type="search" aria-label="Поиск по имени" name="q" value="{{ q }}" placeholder="Поиск по имени" maxlength="220"><button class="secondary">Найти</button></div>
 <details class="fileFilters" {% if kind or sort or loose %}open{% endif %}><summary>Фильтры и порядок</summary>
 <div class="filterGrid">
-<select name="type" aria-label="Тип файла"><option value="">Все типы</option><option value="receipts" {% if kind == "receipts" %}selected{% endif %}>Чеки платежей</option>{% for key,value in types.items %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
+<select name="type" aria-label="Тип файла"><option value="">Все типы</option>{% if 'bills' in enabled %}<option value="receipts"  {% if kind == "receipts" %}selected{% endif %}>Чеки платежей</option>{% endif %}{% for key,value in types.items %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
 <select name="sort" aria-label="Порядок файлов"><option value="">Сначала новые</option>{% for key,value in sorts.items %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
 {% if not current %}<label><input type="checkbox" name="loose" value="1" {% if loose %}checked{% endif %}> Без папки</label>{% endif %}
 <button>Применить</button>
