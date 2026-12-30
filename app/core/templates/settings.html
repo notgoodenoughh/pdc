@@ -4,5 +4,11 @@
 <section><form method="post">{% csrf_token %}{% include "errors.html" %}
 {% for field in form.visible_fields %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endfor %}
 <button>Сохранить</button></form></section>
+<section><h2>Значок на iPhone</h2>
+<p>Откройте главную в Safari и выберите «Поделиться» → «На экран Домой».</p>
+<details><summary>Если вместо значка осталась буква</summary>
+<p>Скачайте профиль «PDC · ярлык» в Safari и установите его в настройках iPhone. Он добавит только удаляемый ярлык с картинкой. Сайт откроется в Safari с вашим сертификатом.</p>
+<a class="btn secondary" href="/settings/PDC-shortcut.mobileconfig">Скачать профиль ярлыка</a>
+</details></section>
 <section><h2>Безопасность</h2><p>Завершить все сеансы, включая текущий.</p>
 <form class="actions" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary" name="all" value="1">Выйти на всех устройствах</button></form></section></div>{% endblock %}

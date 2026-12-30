@@ -122,10 +122,58 @@ module.exports=async function deliveryTabs(page,url,iphone){
   assert.equal(page.url(),url+'/delivery/plans/new/')
   console.log('PASS delivery tabs, swipes, layout, reduced motion, draft guards')
   await page.goto(url+'/bills/salary/')
+  assert.equal(await page.inputValue('#saveRate'),'10')
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+    writeText:async value=>{window.copiedAmount=value}
+  }}))
+  for(const [amount,rate,expected] of [
+    ['20000','10','2000'],['117,25','10','11,73'],['350,20','12.5','43,78'],
+    ['0.05','10','0,01'],['99999999999,99','100','99999999999,99'],['123','0','0']
+  ]){
+    await page.fill('#id_amount',amount)
+    await page.fill('#saveRate',rate)
+    await page.click('#reserveSum')
+    await page.waitForSelector('#copyReserve.copied .tick')
+    assert.equal(await page.textContent('#reserveStatus'),'Скопировано')
+    assert(await page.isHidden('#copyReserve .sheets'))
+    assert.equal(await page.evaluate(()=>window.copiedAmount),expected)
+    assert.equal(await page.inputValue('#id_amount'),amount)
+  }
+  await page.waitForSelector('#copyReserve:not(.copied) .sheets',{timeout:4500})
+  assert(await page.isHidden('#copyReserve .tick'))
+  for(const rate of ['-1','101','1,111','']){
+    await page.fill('#saveRate',rate)
+    assert(await page.isDisabled('#copyReserve'))
+  }
+  await page.fill('#saveRate','10')
+  await page.fill('#id_amount','')
+  assert(await page.isDisabled('#copyReserve'))
+  await page.fill('#id_amount','20000')
+  await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('refused')}})
+  await page.click('#copyReserve')
+  assert.equal(await page.inputValue('#reserveManual'),'2000')
+  assert(await page.isVisible('#reserveManual'))
+  assert(await page.isHidden('#copyReserve .tick'))
+  assert.equal(await page.textContent('#reserveStatus'),'')
+  assert((await page.textContent('#reserveHelp')).includes('вручную'))
+  await page.fill('#id_amount','20001')
+  assert.equal(await page.textContent('#reserveStatus'),'')
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert(await page.evaluate(()=>{
+      const a=document.querySelector('#saveRate').getBoundingClientRect()
+      const b=document.querySelector('#reserveSum').getBoundingClientRect()
+      return a.right<b.left&&a.top<=b.top&&a.bottom>=b.bottom
+    }))
+    if(width===390)await page.locator('.ledger .narrow').screenshot({path:'private/salary-preview.png'})
+  }
+  await page.setViewportSize({width:390,height:844})
+  console.log('PASS savings rounding, clipboard, fallback and widths')
   for(const [kind,value] of [['advance','117,25'],['salary','200']]){
     await page.selectOption('#id_kind',kind)
     await page.fill('#id_amount',value)
-    await page.click('.ledger button')
+    await page.click('.ledger .actions button')
     await page.waitForSelector('#salary')
     if(kind==='advance')await page.click('#salary a[href="/bills/salary/"]')
   }

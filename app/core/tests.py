@@ -62,7 +62,26 @@ class CoreTests(TestCase):
             self.assertEqual(int.from_bytes(response.content[16:20], "big"), size)
         self.assertEqual(self.client.get("/favicon.ico").content[22:], self.client.get("/favicon-32.png").content)
         for url in ("/login/", "/capture/", "/sw.js"):
-            self.assertContains(self.client.get(url), 'href="/apple-touch-icon.png"')
+            self.assertContains(self.client.get(url), 'href="/apple-touch-icon-180x180.png"')
+            self.assertContains(self.client.get(url), 'href="/manifest.webmanifest"')
+        icons = self.client.get('/manifest.webmanifest').json()['icons']
+        self.assertEqual(self.client.get(icons[0]['src']).content, self.client.get('/apple-touch-icon.png').content)
+
+    def test_shortcut(self):
+        import plistlib
+        path = '/settings/PDC-shortcut.mobileconfig'
+        self.assertEqual(self.client.get(path).status_code,302)
+        self.client.force_login(self.user)
+        response = self.client.get(path+'?url=https://example.org')
+        self.assertIn('no-store',response['Cache-Control'])
+        self.assertEqual(response['Content-Type'],'application/x-apple-aspen-config')
+        profile = plistlib.loads(response.content)
+        self.assertFalse(profile['PayloadRemovalDisallowed'])
+        clip, = profile['PayloadContent']
+        self.assertEqual(clip['PayloadType'],'com.apple.webClip.managed')
+        self.assertEqual(clip['URL'],'https://pdc.pero-web.ru:8443/')
+        self.assertTrue(clip['IsRemovable'])
+        self.assertEqual(clip['Icon'],self.client.get('/apple-touch-icon.png').content)
 
     def test_worker_boot_assets(self):
         from .assets import urls

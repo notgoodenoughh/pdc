@@ -28,6 +28,69 @@ for(const copy of document.querySelectorAll('[data-copy]')){
     }catch{field.select();copy.textContent='Выделено'}
   }
 }
+// Подсказка при вводе выплаты. Процент и расчёт не отправляются с формой.
+if($('#saveRate')){
+  const rate=$('#saveRate'),amount=$('#id_amount'),copy=$('#copyReserve')
+  const result=$('#reserveSum'),manual=$('#reserveManual'),status=$('#reserveStatus')
+  const help=$('#reserveHelp')
+  let timer,revision=0
+  function hundredths(raw){
+    const text=raw.trim().replace(',','.')
+    if(!/^\d{1,11}(?:\.\d{1,2})?$/.test(text))return null
+    const [whole,part='']=text.split('.')
+    return BigInt(whole+part.padEnd(2,'0'))
+  }
+  function updateReserve(){
+    revision++
+    clearTimeout(timer)
+    copy.classList.remove('copied')
+    status.textContent=''
+    const cents=hundredths(amount.value),percent=hundredths(rate.value)
+    const error=percent===null||percent>10000n
+    rate.setAttribute('aria-invalid',String(error))
+    help.textContent=error?'Укажите от 0 до 100%, до двух знаков после запятой.':''
+    copy.setAttribute('aria-label','Скопировать сумму')
+    manual.hidden=true
+    manual.value=''
+    result.textContent='—'
+    copy.disabled=true
+    if(error||!cents)return
+    const saved=(cents*percent+5000n)/10000n
+    const whole=String(saved/100n)
+    const tail=saved%100n?','+String(saved%100n).padStart(2,'0'):''
+    manual.value=whole+tail
+    result.textContent=whole.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+tail+' ₽'
+    copy.setAttribute('aria-label','Скопировать '+result.textContent)
+    copy.disabled=false
+  }
+  rate.onclick=()=>rate.select()
+  rate.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rate.blur()}}
+  rate.oninput=amount.oninput=updateReserve
+  copy.onclick=async()=>{
+    updateReserve()
+    const value=manual.value,attempt=revision
+    if(!value)return
+    try{
+      await navigator.clipboard.writeText(value)
+      if(attempt!==revision)return
+      copy.classList.add('copied')
+      status.textContent='Скопировано'
+      timer=setTimeout(()=>{
+        copy.classList.remove('copied')
+        status.textContent=''
+      },2500)
+    }catch{
+      if(attempt!==revision)return
+      manual.hidden=false
+      manual.focus()
+      manual.select()
+      manual.setSelectionRange(0,value.length)
+      help.textContent='Скопируйте выделенную сумму вручную.'
+    }
+  }
+  updateReserve()
+  rate.closest('.reserve').hidden=false
+}
 let fileEvents
 function setupFiles(){
   fileEvents?.abort()
