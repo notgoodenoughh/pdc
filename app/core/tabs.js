@@ -359,37 +359,88 @@ function setupDeliveryReport(){
     }
     bars.hidden=false
   }
-  for(const block of document.querySelectorAll('.delivery .whatIf')){
-    block.hidden=false
-    const input=block.querySelector('input'),out=block.querySelector('output')
-    const {done,target,count}=block.dataset
-    const days=Number(count),left=Number(target)-Number(done)
-    input.oninput=()=>{
-      const raw=input.value.trim()
-      if(!raw){out.replaceChildren();return}
-      if(!/^\d{1,6}$/.test(raw)){out.textContent='Введите целое число от 0 до 999999';return}
-      const extra=Number(raw),remaining=Math.max(0,left-extra)
-      const add=(name,value)=>{
-        const row=document.createElement('div'),num=document.createElement('b')
-        row.className='line'
-        num.textContent=value
-        row.append(name,num)
-        out.append(row)
-      }
-      out.replaceChildren()
-      add('После выхода',(Number(done)+extra)+' из '+target)
-      if(!remaining)add('Порог','Достигнут')
-      else{
-        add('Останется',remaining)
-        if(days>1)add('Дальше за выход × '+(days-1),Math.ceil(remaining/(days-1)))
-        else add('Другие выходы','Не запланированы')
-      }
-      if(days>1){
-        const final=Number(done)+extra*days
-        add('Если по '+extra+' × '+days,final+' из '+target)
-        add('К сроку',final>=target?'Цель выполнена':'Не хватит '+(target-final))
-      }
+  for(const block of document.querySelectorAll('.delivery .whatIf'))setupTrial(block)
+}
+
+// Фиксируем только введённые значения. Остаток распределяем по свободным датам.
+function setupTrial(block){
+  const input=block.querySelector('input'),out=block.querySelector('output')
+  const days=[...block.querySelectorAll('[data-day]')]
+  const repeat=block.querySelector('.trialRepeat')
+  const done=Number(block.dataset.done),target=Number(block.dataset.target)
+  const plan=Array(days.length||1).fill(null)
+  let current=0,suggestion=0
+  function render(){
+    const total=plan.reduce((sum,n)=>sum+(n??0),done)
+    const free=plan.filter(n=>n===null).length
+    const left=Math.max(0,target-total)
+    const base=free?Math.floor(left/free):0
+    const extra=free?left%free:0
+    let rank=0
+    const values=plan.map(n=>n??(base+Number(rank++ < extra)))
+    suggestion=values[current]
+    input.placeholder=String(suggestion)
+    days.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===current))
+      button.classList.toggle('fixed',plan[i]!==null)
+      const number=button.querySelector('b')
+      if(number.textContent!==String(values[i]))number.textContent=values[i]
+      button.setAttribute('aria-label',button.dataset.day+(plan[i]===null?' нужно ':' план ')+values[i])
+    })
+    block.querySelector('label span').textContent=days[current]?.dataset.day||'за выход'
+    if(repeat){
+      repeat.disabled=false
+      const caption='По '+suggestion+' на все выходы'
+      if(repeat.textContent!==caption)repeat.textContent=caption
     }
-    input.oninput()
+    input.removeAttribute('aria-invalid')
+    out.replaceChildren()
+    const line=document.createElement('strong'),hint=document.createElement('span')
+    const first=plan.findIndex(n=>n!==null)
+    let title='Сейчас'
+    if(first>=0){
+      title=free?'По выбранным дням':days.length?'К сроку':'После выхода'
+      if(days.length&&first===0&&free===plan.length-1)title='После '+days[0].dataset.day
+    }
+    line.textContent=title+' · '+total+' из '+target
+    if(!left)hint.textContent=total===target?'Цель достигнута':'Сверх цели +'+(total-target)
+    else if(!free)hint.textContent=(days.length?'Не хватит ':'Останется ')+left
+    else if(free===plan.length)hint.textContent=days.length?'Осталось '+left+' · выберите день':'До цели '+left
+    else if(free===1)hint.textContent='На '+days[plan.indexOf(null)].dataset.day+' останется '+left
+    else hint.textContent='Осталось '+left+' · '+(extra?base+'–'+(base+1):'по '+base)+' за выход'
+    out.append(line,hint)
   }
+  function select(index){
+    current=index
+    input.value=plan[index]??''
+    render()
+  }
+  function update(){
+    const raw=input.value.trim()
+    if(raw&&!/^\d{1,6}$/.test(raw)){
+      plan[current]=null
+      render()
+      input.setAttribute('aria-invalid','true')
+      out.textContent='Введите целое число от 0 до 999999'
+      if(repeat)repeat.disabled=true
+      return
+    }
+    plan[current]=raw?Number(raw):null
+    render()
+  }
+  days.forEach((button,i)=>button.onclick=()=>select(i))
+  for(const button of block.querySelectorAll('[data-step]')){
+    button.onclick=()=>{
+      input.value=Math.max(0,Math.min(999999,suggestion+Number(button.dataset.step)))
+      update()
+    }
+  }
+  input.oninput=update
+  input.onchange=()=>{if(input.value!==String(plan[current]??''))update()}
+  input.onclick=()=>input.select()
+  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}}
+  if(repeat)repeat.onclick=()=>{plan.fill(suggestion);select(current)}
+  block.querySelector('.trialReset').onclick=()=>{plan.fill(null);select(0);days[0]?.parentElement.scrollTo(0,0)}
+  select(0)
+  block.hidden=false
 }

@@ -1,4 +1,4 @@
-{% extends "delivery/layout.html" %}{% load delivery_ui %}
+{% extends "delivery/layout.html" %}{% load delivery_ui l10n %}
 {% block body %}
 <style>{% include "delivery/goals.css.html" %}</style>
 <div class="goalpage">
@@ -47,15 +47,27 @@
 {% elif not archive %}<a href="?month={% if c.upcoming %}{{ g.first|date:'Y-m-d' }}{% else %}{{ now|date:'Y-m-d' }}{% endif %}#calendar">Выбрать дни</a>{% endif %}</div>
 {% elif c.upcoming %}<small>Старт {{ g.first|date:"d.m" }}</small>{% endif %}
 {% if c.offer and c.left and not c.unconfirmed and not archive and not c.expired %}
-<details class="whatIf" hidden data-done="{{ c.done }}" data-target="{{ c.target }}" data-count="{{ c.n }}">
+<details class="whatIf" hidden data-done="{{ c.done|unlocalize }}" data-target="{{ c.target|unlocalize }}">
 <summary>Что если · вручения</summary>
-<label>Вручений за ближайший выход<input type="text" inputmode="numeric" autocomplete="off" placeholder="Например, 30"></label>
-<small>Счётчик не изменится.{% if not c.n %} В календаре нет выходов.{% endif %}</small>
-<output aria-live="polite"></output>
+<div class="trial">
+{% if c.n %}<div class="trialDays scroll" role="group" aria-label="Выберите выход">
+{% for day in c.dates %}<button type="button" data-day="{{ day|date:'d.m' }}"><span>{{ day|date:"d.m" }}</span><b></b></button>{% endfor %}
+</div>{% endif %}
+<div class="trialHead"><label for="trial-{{ g.pk }}">Вручений <span></span></label>
+<button type="button" class="trialReset">Сбросить</button></div>
+<div class="trialStep">
+<button type="button" data-step="-5">−5</button><button type="button" data-step="-1" aria-label="Уменьшить на один">−</button>
+<input id="trial-{{ g.pk }}" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done">
+<button type="button" data-step="1" aria-label="Увеличить на один">+</button><button type="button" data-step="5">+5</button>
+</div>
+<output aria-live="polite" aria-atomic="true"></output>
+{% if c.n > 1 %}<button type="button" class="trialRepeat"></button>{% endif %}
+<small>{% if not c.n %}Один выход вне календаря. {% elif c.n > 1 %}Серым — расчёт. {% endif %}Счётчик не изменится.</small>
+</div>
 </details>
 {% endif %}
 {% if c.n and c.left and not c.unconfirmed %}
-<details class="goalForecast"><summary>План и прогноз</summary>
+<details class="goalForecast"><summary>{% if c.offer %}План по счётчику{% else %}План и прогноз{% endif %}</summary>
 {% if c.projection != None %}
 <div class="line"><span>К сроку</span><b>{% if c.offer %}{{ c.projection }} вруч.{% else %}{{ c.projection|rub }}{% endif %}</b></div>
 {% if c.duration %}<div class="line">Время за выход<b>≈ {{ c.duration|clock }}</b></div>{% endif %}
