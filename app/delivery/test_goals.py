@@ -24,6 +24,26 @@ class Targets(TestCase):
         return calculate(Shift(day=kwargs.pop("day", self.day), orders=10, handoffs=handoffs,
                                amount=amount, minutes=minutes, km=0, extra=0, withdrawal=0, **kwargs))
 
+    def test_attendance_follows_active_dates(self):
+        from unittest.mock import patch
+        month = self.day.replace(day=1)
+        plan = Schedule.objects.create(month=month, days=["2026-12-23", "2026-12-24", "2026-12-25"])
+        Shift.objects.create(day=self.day)
+        Shift.objects.create(day=self.day)
+        other = Shift.objects.create(day=month)
+        Shift.objects.create(day=date(2026,12,23), archived=True)
+        Shift.objects.create(day=date(2027,1,1))
+        url = "/delivery/goals/?month=2026-12-01"
+        with patch("delivery.goal_views.today", return_value=self.day):
+            response = self.client.get(url)
+            self.assertEqual(response.context["recorded"], {"2026-12-01", "2026-12-24"})
+            self.assertContains(response, 'class="worked"', count=2)
+            self.assertContains(response, 'class="past"', count=22)
+            other.archived = True
+            other.save()
+            self.assertContains(self.client.get(url), 'class="worked"', count=1)
+        self.assertEqual(Schedule.objects.get().days, plan.days)
+
     def test_target_counts_and_check(self):
         rows = [self.shift()]
         first = progress(self.offer, rows, self.days, self.day)

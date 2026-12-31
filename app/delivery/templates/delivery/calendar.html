@@ -9,7 +9,13 @@
 </div>
 <div class="calendar">{% for d in weekdays %}<small>{{ d }}</small>{% endfor %}
 {% for i in offset %}<span></span>{% endfor %}
-{% for day in form.days %}<label>{{ day.tag }}<b {% if day.data.value == now.isoformat %}class="today"{% endif %}>{{ day.choice_label }}</b></label>{% endfor %}</div>
+{% for day in form.days %}
+<label{% if day.data.value in recorded %} class="worked"{% elif day.data.value < now.isoformat %} class="past"{% endif %}>
+{{ day.tag }}<b{% if day.data.value == now.isoformat %} class="today" aria-current="date"{% endif %}>{{ day.choice_label }}</b>
+{% if day.data.value in recorded %}<span class="dayStatus">Смена записана</span>{% elif day.data.value < now.isoformat %}<span class="dayStatus">Нет записи</span>{% endif %}
+</label>
+{% endfor %}</div>
+<div class="dayKey"><span>Смена записана</span><span>Нет записи</span></div>
 <button class="saveDays">Сохранить выходы</button>
 {% if pending != "{}" %}<small>Включая выбор в других месяцах</small>{% endif %}
 </form>

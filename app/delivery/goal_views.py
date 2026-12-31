@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from core.records import RecordForm, persist
-from .models import Goal, Schedule, CounterReading
+from .models import Goal, Schedule, CounterReading, Shift
 from .periods import bounds, today
 from .progress import cards
 from .records import editor
@@ -169,9 +169,12 @@ def save_months(month, current, draft):
 
 
 def calendar_context(month, form, pending, now):
-    return dict(form=form, month=month, now=now, pending=json.dumps(pending, ensure_ascii=False),
+    following = (month + timedelta(days=32)).replace(day=1)
+    dates = Shift.objects.filter(day__gte=month, day__lt=following, archived=False)
+    recorded = {d.isoformat() for d in dates.values_list("day", flat=True).distinct().order_by()}
+    return dict(form=form, month=month, now=now, recorded=recorded, pending=json.dumps(pending, ensure_ascii=False),
                 weekdays="Пн Вт Ср Чт Пт Сб Вс".split(), offset=range(month.weekday()),
-                previous=month-timedelta(days=1), following=(month+timedelta(days=32)).replace(day=1))
+                previous=month-timedelta(days=1), following=following)
 
 
 class TotalForm(forms.Form):
