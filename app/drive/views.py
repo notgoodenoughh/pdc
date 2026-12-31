@@ -14,7 +14,7 @@ from django.db.models import Count, Sum, F, Q
 from django.http import FileResponse, Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 from django.utils import timezone
 
 from core.records import RecordForm, persist
@@ -185,7 +185,7 @@ def upload(request):
         return JsonResponse({"error": "Ошибка записи. Проверьте место и повторите."}, status=503)
 
 
-def download(request, pk):
+def open_document(pk):
     doc = get_object_or_404(Document.objects.select_related("blob"), pk=pk)
     try:
         path = settings.DATA / "objects" / doc.blob.digest
@@ -193,7 +193,43 @@ def download(request, pk):
         stream = path.open("rb")
     except (OSError, ValueError):
         raise Http404
+    return doc, stream
+
+
+def download(request, pk):
+    doc, stream = open_document(pk)
     return FileResponse(stream, as_attachment=True, filename=doc.name, content_type="application/octet-stream")
+
+
+def image_type(header):
+    for signature, fmt in ((b"\xff\xd8\xff", "jpeg"), (b"\x89PNG\r\n\x1a\n", "png"),
+                           (b"GIF87a", "gif"), (b"GIF89a", "gif")):
+        if header.startswith(signature):
+            return "image/" + fmt
+    if header.startswith(b"RIFF") and header[8:12] == b"WEBP":
+        return "image/webp"
+    if header[4:8] == b"ftyp":
+        return {b"avif":"image/avif", b"avis":"image/avif", b"heic":"image/heic",
+                b"heix":"image/heic", b"mif1":"image/heif"}.get(header[8:12])
+
+
+@require_safe
+def preview(request, pk):
+    doc, stream = open_document(pk)
+    mime = image_type(stream.read(16))
+    stream.seek(0)
+    if mime:
+        response = FileResponse(stream, content_type=mime)
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Content-Disposition"] = "inline"
+        return response
+    with stream:
+        if doc.name.lower().endswith((".txt", ".md", ".csv", ".json", ".log")) and doc.blob.size <= 1024**2:
+            try:
+                return JsonResponse({"text": stream.read().decode("utf-8-sig")})
+            except UnicodeDecodeError:
+                pass
+    return HttpResponse(status=415)
 
 
 class FileForm(RecordForm):

@@ -42,6 +42,29 @@ class DriveTests(TestCase):
         self.assertEqual(Document.objects.count(), 1)
         self.assertEqual(Blob.objects.count(), 1)
 
+    def test_preview_private_and_passive(self):
+        image = (Path(__file__).parents[1] / "core/icons/180.png").read_bytes()
+        def add(data, name):
+            self.token = str(uuid4())
+            pk = self.upload(data,name=name).json()["saved"]
+            return f"/files/{pk}/preview/"
+        url = add(image, "Фото.PNG")
+        from contextlib import closing
+        with closing(self.client.get(url)) as result:
+            self.assertEqual(result["Content-Type"], "image/png")
+            self.assertEqual(result["Content-Disposition"], "inline")
+            self.assertIn("no-store", result["Cache-Control"])
+            self.assertEqual(result["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(b"".join(result.streaming_content), image)
+        self.assertEqual(self.client.get(add(b"<svg onload='x'/>","fake.png")).status_code,415)
+        self.assertEqual(self.client.get(add(b"<b>x</b>","a.txt")).json()["text"],"<b>x</b>")
+        self.assertEqual(self.client.get(add(b"\xff", "bad.txt")).status_code,415)
+        self.assertEqual(self.client.post(url).status_code,405)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code,302)
+        self.client.force_login(User.objects.create_user("other"))
+        self.assertEqual(self.client.get(url).status_code,403)
+
     def test_download_permissions(self):
         obj = self.upload(b"<script>alert(1)</script>").json()["saved"]
         url = f"/files/{obj}/download/"

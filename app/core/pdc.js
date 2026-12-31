@@ -108,6 +108,82 @@ if(!uploader)return
     if(!picker.disabled)picker.click()
     else status.scrollIntoView({block:'center'})
   }
+  const viewer=$('#viewer')
+  if(viewer){
+    const body=viewer.querySelector('.viewerBody')
+    const save=viewer.querySelector('a')
+    const close=viewer.querySelector('button')
+    let current,reading
+    const reset=()=>{
+      reading?.abort()
+      body.querySelector('img')?.removeAttribute('src')
+      body.replaceChildren()
+      body.scrollTo(0,0)
+    }
+    function dismiss(){
+      if(!viewer.open)return
+      viewer.close()
+      reset()
+      current?.focus({preventScroll:true})
+    }
+    function back(){
+      if(history.state?.filePreview)history.back()
+      else dismiss()
+    }
+    close.onclick=back
+    viewer.oncancel=e=>{e.preventDefault();back()}
+    function showFile(button){
+      reset()
+      current=button
+      const link=button.closest('.item').querySelector('a[download]')
+      save.href=link.href
+      save.download=link.download
+      $('#viewerName').textContent=link.download
+      const status=document.createElement('p')
+      status.setAttribute('role','status')
+      status.textContent='Открываем…'
+      body.append(status)
+      viewer.showModal()
+      const unavailable=()=>{status.textContent='Не удалось открыть файл. Проверьте связь или скачайте оригинал.'}
+      if(/\.(txt|md|csv|json|log)$/i.test(link.download)){
+        reading=new AbortController()
+        fetch(button.dataset.preview,{signal:reading.signal,cache:'no-store'}).then(async response=>{
+          if(response.status===415){
+            status.textContent='Для просмотра нужен текст в UTF-8 до 1 МиБ.'
+            return
+          }
+          if(!response.ok||response.redirected)throw Error()
+          const data=await response.json()
+          const text=document.createElement('pre')
+          text.textContent=data.text
+          status.replaceWith(text)
+        }).catch(unavailable)
+      }else if(/\.(jpe?g|jfif|png|gif|webp|heic|heif|avif)$/i.test(link.download)){
+        const photo=new Image()
+        photo.alt=link.download
+        photo.onload=()=>status.replaceWith(photo)
+        photo.onerror=unavailable
+        photo.onclick=()=>{
+          const zoom=photo.classList.toggle('zoom')
+          body.scrollTo(zoom?body.clientWidth/2:0,zoom?body.clientHeight/2:0)
+        }
+        photo.src=button.dataset.preview
+      }else status.textContent='Просмотр этого формата недоступен. Оригинал можно скачать кнопкой вверху.'
+    }
+    const previews=[...document.querySelectorAll('.filename[data-preview]')]
+    for(const button of previews)button.onclick=()=>{
+      history.pushState({filePreview:button.dataset.preview},'',location.href)
+      showFile(button)
+    }
+    function restorePreview(){
+      const button=previews.find(el=>el.dataset.preview===history.state?.filePreview)
+      if(button)showFile(button)
+      else dismiss()
+    }
+    window.addEventListener('popstate',restorePreview,{signal:fileEvents.signal})
+    fileEvents.signal.addEventListener('abort',reset)
+    restorePreview()
+  }
   const sheet=$('#fileSheet')
   if(sheet){
     sheet.querySelector('[data-close]').onclick=()=>sheet.close()
