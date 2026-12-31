@@ -63,9 +63,23 @@ def sample_power(auto):
         level = obj["percentage"]
         status = obj["status"].replace("_", " ").capitalize()
         if type(level) is int and 0 <= level <= 100:
+            temperature = obj.get("temperature")
+            if type(temperature) not in (int, float) or not -50 <= temperature <= 100:
+                temperature = None
             temp = auto / "battery.tmp"
-            temp.write_text(json.dumps(dict(level=level, status=status)))
+            temp.write_text(json.dumps(dict(level=level, status=status, temperature=temperature)))
             temp.replace(auto / "battery.json")
+            now = int(time.time())
+            path = auto / "power-week.json"
+            try:
+                rows = json.loads(path.read_bytes())
+                rows = [r for r in rows if isinstance(r, list) and len(r) == 3
+                        and isinstance(r[0], int) and now-604800 < r[0] < now]
+            except (OSError, ValueError, TypeError):
+                rows = []
+            rows.append([now, level, temperature])
+            temp.write_text(json.dumps(rows[-2016:], separators=(",", ":")))
+            temp.replace(path)
     except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
         pass
 
@@ -131,7 +145,7 @@ def transfer(auto, current, state):
         pass  # Не прерывать отправку из-за недоступности статистики.
     tmp = auto / "state.tmp"
     tmp.write_text(json.dumps(dict(link=link, name=pending.name, sha256=hashlib.sha256(data).hexdigest(),
-                                   verified_at=datetime.now(timezone.utc).isoformat(), **usage)))
+                                   verified_at=datetime.now(timezone.utc).isoformat(), snapshot_bytes=len(data), **usage)))
     tmp.replace(state)
     os.utime(state, (time.time(), pending.stat().st_mtime))
     pending.unlink()

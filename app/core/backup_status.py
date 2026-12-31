@@ -30,6 +30,14 @@ def backup_status(now, zone):
         else:
             warning = ""
         status = {"warning": warning, "date": display(stamp, zone)}
+        if type(state.get("snapshot_bytes")) is int and state["snapshot_bytes"] > 0:
+            status["snapshot_bytes"] = state["snapshot_bytes"]
+        try:
+            sent = datetime.fromisoformat(state["verified_at"])
+            if stamp <= sent <= now:
+                status["sent"] = display(sent, zone)
+        except (KeyError, ValueError, TypeError, OverflowError):
+            pass
         if type(state.get("bytes")) is int and state["bytes"] >= 0:
             status["bytes"] = state["bytes"]
             if type(state.get("change")) is int:

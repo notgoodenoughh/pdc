@@ -4,9 +4,14 @@
 <section><form method="post">{% csrf_token %}{% include "errors.html" %}
 {% for field in form.visible_fields %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endfor %}
 <button>Сохранить</button></form></section>
-<section><details><summary>Модули · {{ enabled|length }} из {{ catalog|length }}</summary>
-{% for package,prefix,label in catalog %}<div class="row"><span>{{ label }}</span><small>{% if package in enabled %}Включён{% else %}Отключён{% endif %}</small></div>{% endfor %}
-</details></section>
+<section><details id="moduleSwitch"><summary>Модули · {{ enabled|length }} из {{ catalog|length }}</summary>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="action" value="modules"><input type="hidden" name="previous" value="{{ module_key }}">
+{% for package,prefix,label in catalog %}<label class="row">{{ label }}<input type="checkbox" name="module" value="{{ package }}" {% if package in enabled %}checked{% endif %} {% if module_locked %}disabled{% endif %}></label>{% endfor %}
+{% if module_locked %}<small>Состав задан на сервере.</small>{% else %}
+<p><small>Данные сохранятся. «Дела» управляют ботом, «Доставка» — голосовыми командами.</small></p>
+<button name="apply" value="1">Применить</button>{% endif %}</form></details></section>
+<style>#moduleSwitch label{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;border-bottom:1px solid var(--line);cursor:pointer}#moduleSwitch input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--green)}#moduleSwitch summary{cursor:pointer;min-height:36px;font-weight:600}</style>
 <section><h2>Значок на iPhone</h2>
 <p>Откройте главную в Safari и выберите «Поделиться» → «На экран Домой».</p>
 <details><summary>Если вместо значка осталась буква</summary>

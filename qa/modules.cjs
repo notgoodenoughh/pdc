@@ -33,6 +33,17 @@ module.exports=async({page,url,manage,iphone,start,stop})=>{
   await change("--all")
   assert.equal(await page.inputValue("#id_note"),"Запись без модулей")
   assert.equal(await page.locator(".mobiletabs a").count(),3)
+  await page.goto(url+"/settings/")
+  for(const on of [false,true]){
+    await page.click("#moduleSwitch summary")
+    const switches=page.locator("#moduleSwitch [name=module]")
+    assert.equal(await switches.count(),5)
+    for(const box of await switches.all()) await box.setChecked(on)
+    await Promise.all([page.waitForNavigation(),page.click("#moduleSwitch button")])
+    await page.getByText("Состав модулей обновлён",{exact:true}).waitFor()
+    assert.equal(await page.locator("#moduleSwitch :checked").count(),on?5:0)
+    assert.equal((await page.request.get(url+"/delivery/")).status(),on?200:404)
+  }
   assert.deepEqual(errors,[])
   console.log("PASS modules",iphone?"WebKit":"Chrome")
 }

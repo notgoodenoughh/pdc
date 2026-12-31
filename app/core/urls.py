@@ -2,7 +2,6 @@ from django.conf import settings
 from django.urls import include, path
 
 from . import views, sync, extra, assets
-from .modules import enabled
 
 def module_routes(modules):
     return [path(prefix + "/", include((package + ".urls", prefix)))
@@ -10,7 +9,7 @@ def module_routes(modules):
 
 
 urlpatterns = []
-if enabled("delivery"):
+if any(name == "delivery" for name, _, _ in settings.MODULES):
     from . import voice
     urlpatterns += [
         path("voice/", voice.page),

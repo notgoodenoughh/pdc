@@ -75,6 +75,10 @@ def pulse():
 def system(request):
     if request.GET.get("pulse") == "1":
         return JsonResponse(pulse())
+    from .monitor import services, power_history
+    now = timezone.now()
+    folder = getattr(settings, "VAULT_STATE", None)
+    history = power_history(folder, now, zone())
     thermal = "/sys/class/thermal/thermal_zone81/"
     level, status = battery_level()
     temp = None
@@ -86,7 +90,8 @@ def system(request):
         host="POCO" if hasattr(settings, "VAULT_STATE") else "Локальная версия",
         free=round(shutil.disk_usage(settings.DATA).free / 1024**3, 1),
         uptime=read_value("/proc/uptime", lambda x: int(float(x.split()[0])//3600)),
-        temp=temp, charge=level, power=power,
+        services=services(folder, now), history=history,
+        temp=history["temperature"] if history and history["temperature"] is not None else temp, charge=level, power=power,
         cert=certificate_status(timezone.now(), zone().key),
         vault=backup_status(timezone.now(), zone().key)))
 

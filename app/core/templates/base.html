@@ -9,7 +9,7 @@
 {% if not request.META.HTTP_X_PDC_TAB or not quick_tab %}{% include "header.html" %}{% endif %}
 <main class="wrap">
 {% if request.user.is_authenticated %}{% if not request.META.HTTP_X_PDC_TAB or not quick_tab %}{% include "actions.html" %}{% endif %}{% endif %}
-{% if quick_tab %}<div id="tabPanel" style="display:contents">{% endif %}
+{% if quick_tab %}<div id="tabPanel" data-modules="{{ module_key }}" style="display:contents">{% endif %}
 {% if not request.META.HTTP_X_PDC_TAB %}{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
 {% block content %}{% endblock %}
 {% if quick_tab %}</div>{% endif %}

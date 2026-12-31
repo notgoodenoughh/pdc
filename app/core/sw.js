@@ -1,6 +1,6 @@
 // Список общих ресурсов берётся из той же сборки, что и разметка.
 const files=['/capture/', '__CSS__', '__JS__']
-const cacheName='pdc-capture-12-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
+const cacheName='pdc-capture-13-__MODULES__-'+files.slice(1).map(path=>path.split('/').pop()).join('-')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   await cache.addAll(files.map(path=>new Request(path,{redirect:'error'})))

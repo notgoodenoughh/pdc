@@ -1,12 +1,8 @@
 """Настройка разделов до старта процессов PDC."""
-import os
-from pathlib import Path
-from tempfile import NamedTemporaryFile
-
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from core.modules import active
+from core.modules import active, fingerprint, locked, save_selection
 
 
 class Command(BaseCommand):
@@ -22,9 +18,10 @@ class Command(BaseCommand):
     def handle(self, **options):
         catalog = {name: label for name, _, label in settings.MODULE_CATALOG}
         chosen = set(active())
+        previous = fingerprint(chosen)
         change = options["enable"] or options["disable"] or []
         if change or options["all"] or options["core_only"]:
-            if "PDC_DISABLED_MODULES" in os.environ:
+            if locked():
                 raise CommandError("Настройки заданы через PDC_DISABLED_MODULES. Сначала уберите переменную.")
             if set(change) - catalog.keys():
                 raise CommandError("Доступные имена: " + ", ".join(catalog))
@@ -36,12 +33,9 @@ class Command(BaseCommand):
                 chosen.update(change)
             else:
                 chosen.difference_update(change)
-            with NamedTemporaryFile(mode="w", dir=settings.DATA, delete=False, encoding="utf-8") as stream:
-                stream.write(",".join(sorted(catalog.keys() - chosen)) + "\n")
-                stream.flush()
-                os.fsync(stream.fileno())
-            Path(stream.name).replace(settings.MODULE_FILE)
-            self.stdout.write("Сохранено. Перезапустите PDC и бот, если он используется.")
+            if not save_selection(chosen, previous):
+                raise CommandError("Состав изменился. Обновите список.")
+            self.stdout.write("Сохранено. Обновите страницу.")
         for name, label in catalog.items():
             status = "включён" if name in chosen else "отключён"
             self.stdout.write(f"{name} · {label} · {status}")

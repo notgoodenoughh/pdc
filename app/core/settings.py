@@ -24,10 +24,7 @@ MODULE_CATALOG = (("delivery", "delivery", "Яндекс Доставка"),
            ("desk", "desk", "Дела"), ("garage", "garage", "Авто"),
            ("drive", "files", "Файлы"), ("bills", "bills", "Платежи"))
 # Таблицы всех установленных модулей сохраняются при отключении функций.
-MODULE_FILE = DATA / "disabled-modules.txt"
-selection = os.getenv("PDC_DISABLED_MODULES")
-if selection is None:
-    selection = MODULE_FILE.read_text(encoding="utf-8") if MODULE_FILE.exists() else ""
+selection = os.getenv("PDC_DISABLED_MODULES", "")
 disabled = {part.strip() for part in selection.split(",") if part.strip()}
 if disabled == {"*"}:
     disabled = {package for package, _, _ in MODULE_CATALOG}

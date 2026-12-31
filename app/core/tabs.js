@@ -118,11 +118,12 @@ function quickTabs(){
           }
           return
         }
+        if(response.status===404){tabs.clear();return {reload:true}}
         if(!response.ok)throw Error()
         const html=await response.text()
         if(controller.signal.aborted||stopped||document.hidden)return
         const doc=new DOMParser().parseFromString(html,'text/html')
-        if(!doc.querySelector('#tabPanel')||doc.querySelector('script[src]')?.src!==version){
+        if(doc.querySelector('#tabPanel')?.dataset.modules!==panel.dataset.modules||doc.querySelector('script[src]')?.src!==version){
           // Новая сборка. Сохраняем ввод до явного перехода.
           tabs.clear()
           return {reload:true}

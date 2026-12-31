@@ -19,6 +19,10 @@ def asset(request, name):
     data = (Path(__file__).parent / name).read_bytes()
     if name == "sw.js":
         from .assets import urls
+        from .modules import active, fingerprint
+        import hashlib
+        version = hashlib.sha256(fingerprint(active()).encode()).hexdigest()[:16]
+        data = data.replace(b"__MODULES__", version.encode())
         icons = (Path(__file__).parent / "templates" / "icons.html").read_bytes()
         data = data.replace(b"__ICONS__", icons)
         data = data.replace(b"__CSS__", urls["css"].encode()).replace(b"__JS__", urls["js"].encode())

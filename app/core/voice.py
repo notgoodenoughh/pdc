@@ -16,7 +16,7 @@ from .dates import today
 
 log = logging.getLogger("pdc.input")
 MODULES = {}
-if enabled("delivery"):
+if any(name == "delivery" for name, _, _ in settings.MODULES):
     from delivery import commands as delivery
     MODULES["delivery"] = delivery
 VERSION = "c2e03f26"

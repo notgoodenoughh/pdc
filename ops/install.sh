@@ -74,10 +74,16 @@ if [ -n "${old:-}" ]; then
 fi
 # Служба остаётся отдельной от приложения. Старый скрипт сохраняем рядом с копией.
 if [ -n "${backup_dir:-}" ] && [ -f "$root/auto/autonomous.py" ] && [ -e "$service/pdc-vault" ]; then
-    if ! cmp -s ops/autonomous.py "$root/auto/autonomous.py"; then
-        cp "$root/auto/autonomous.py" "$backup_dir/autonomous.py"
-        cp ops/autonomous.py "$root/auto/autonomous.new"
-        mv "$root/auto/autonomous.new" "$root/auto/autonomous.py"
+    restart_vault=0
+    for script in vault.py autonomous.py; do
+        if ! cmp -s "ops/$script" "$root/auto/$script"; then
+            cp "$root/auto/$script" "$backup_dir/$script"
+            cp "ops/$script" "$root/auto/$script.new"
+            mv "$root/auto/$script.new" "$root/auto/$script"
+            restart_vault=1
+        fi
+    done
+    if [ "$restart_vault" = 1 ]; then
         sv restart "$service/pdc-vault"
     fi
 fi

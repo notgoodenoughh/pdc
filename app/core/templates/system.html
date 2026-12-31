@@ -7,6 +7,10 @@
 .monitor dd small{display:block;font-weight:400}
 .monitor h2{margin-bottom:6px}
 .monitor .row a{display:flex;align-items:center;min-height:44px}
+.monitor .lamp:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#929797;margin-right:6px}
+.monitor .ok:before{background:#14966c}.monitor .down:before{background:#dc4545}.monitor .warn:before{background:#df8d26}
+.monitor .powerRow{display:grid;grid-template-columns:1.35fr 1fr 1fr;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;padding:7px 0;border-top:1px solid var(--line)}
+.powerRow span:first-child{text-align:left}
 </style>
 <div class="narrow monitor"><div class="row"><h1>Сервер</h1><a href="/system/">Обновить</a></div>
 <section class="side">
@@ -18,10 +22,23 @@
 {% if uptime != None %}<div><dt>Без перезапуска</dt><dd>{{ uptime }} ч</dd></div>{% endif %}
 <div><dt>Аккумулятор</dt><dd>{% if charge != None %}{{ charge }}% · {% endif %}{{ temp|default_if_none:"нет показаний" }}{% if temp != None %} °C{% endif %}
 {% if power %}<small>{{ power }}</small>{% endif %}</dd></div></dl>
+{% if history %}
+<details><summary>Заряд и температура · 7 дней</summary>
+<small>Последний замер {{ history.last }}{% if not history.fresh %} · данные устарели{% endif %}</small>
+<div class="powerRow"><span>Время</span><span>Заряд, %</span><span>°C</span></div>
+{% for at,level,temp in history.samples %}<div class="powerRow"><span>{{ at|date:"H:i" }}</span><span>{{ level }}</span><span>{{ temp|default_if_none:"—" }}</span></div>{% endfor %}
+<h3>Диапазоны</h3>
+{% for label,levels,temps in history.rows %}<div class="powerRow"><span>{{ label }}</span><span>{{ levels }} %</span><span>{{ temps }} °C</span></div>{% endfor %}
+</details>{% endif %}
 </section>
+{% if services %}<section><h2>Службы</h2><dl>
+{% for label,state,text in services %}<div><dt>{{ label }}</dt><dd class="lamp {{ state }}">{{ text }}</dd></div>{% endfor %}
+</dl></section>{% endif %}
 {% if vault %}<section><div class="row"><h2>Копии</h2><a href="/data/#vault">Данные →</a></div>
 {% if vault.warning %}<p role="alert" class="notice error">{{ vault.warning }}</p>{% endif %}
-<dl><div><dt>Отправка</dt><dd>{{ vault.date|default:"не подтверждена" }}</dd></div>
+<dl><div><dt>Снимок</dt><dd>{{ vault.date|default:"не подтверждён" }}</dd></div>
+{% if vault.sent %}<div><dt>Отправлен</dt><dd>{{ vault.sent }}</dd></div>{% endif %}
+{% if vault.snapshot_bytes %}<div><dt>Архив базы</dt><dd>{{ vault.snapshot_bytes|filesizeformat }}</dd></div>{% endif %}
 <div><dt>Наличие файлов</dt><dd>{% if vault.inventory %}{% if vault.inventory.objects %}{{ vault.inventory.objects }} шт.{% else %}снимок без файлов{% endif %}
 <small>{{ vault.inventory.date }}{% if not vault.inventory.current %} · другой снимок от {{ vault.inventory.snapshot }}{% endif %}</small>{% else %}не проверено{% endif %}</dd></div>
 <div><dt>Восстановление на ПК</dt><dd>{% if vault.restored %}{{ vault.restored.date }}

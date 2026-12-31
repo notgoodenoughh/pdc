@@ -2,7 +2,7 @@ const {chromium,webkit,devices}=require('playwright')
 const iphone=process.argv.includes('--iphone')
 const {execFileSync,spawn}=require('child_process'),fs=require('fs'),path=require('path'),assert=require('assert'),{once}=require('events')
 fs.mkdirSync('private',{recursive:true})
-const root=fs.mkdtempSync(path.resolve('private/qa-')),pw=require('crypto').randomBytes(20).toString('hex')
+const root=fs.mkdtempSync(path.join(require('os').tmpdir(),'pdc-qa-')),pw=require('crypto').randomBytes(20).toString('hex')
 const port=process.argv.includes('--daily')?'18769':'18765'
 const py=path.resolve('.venv/Scripts/python.exe'), url='http://127.0.0.1:'+port
 let server,browser

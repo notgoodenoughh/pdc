@@ -24,7 +24,7 @@ from .models import LoginWindow, Workspace
 
 
 def navigation(request):
-    from .modules import active
+    from .modules import active, locked, fingerprint
     from .assets import urls
     from .extra import pulse
     standard = not request.GET and request.path in (
@@ -35,9 +35,10 @@ def navigation(request):
     quick = request.method == "GET" and (standard or period or calendar)
     enabled = active()
     capture = bool(enabled & {"desk", "delivery", "garage"})
-    return {"catalog": settings.MODULE_CATALOG, "enabled": enabled, "can_capture": capture, "can_add": capture or "drive" in enabled,
+    return {"module_key": fingerprint(enabled), "module_locked": locked(),
+            "catalog": settings.MODULE_CATALOG, "enabled": enabled, "can_capture": capture, "can_add": capture or "drive" in enabled,
             "quick_tab": quick, "pulse": pulse, "ui": urls, "modules": [(reverse(prefix + ":home"), label)
-                        for _, prefix, label in settings.MODULES]}
+                        for name, prefix, label in settings.MODULES if name in enabled]}
 
 
 def reserve_attempt():
@@ -134,6 +135,22 @@ def workspace(request):
 
 @require_http_methods(["GET", "POST"])
 def preferences(request):
+    if request.method == "POST" and request.POST.get("action") == "modules":
+        from .modules import save_selection, locked
+        if locked():
+            return HttpResponse("Состав задан окружением.", status=403)
+        if request.POST.get("apply") != "1":
+            return HttpResponse("Подтвердите изменения.", status=400)
+        try:
+            saved = save_selection(set(request.POST.getlist("module")), request.POST.get("previous"))
+        except ValueError:
+            return HttpResponse("Проверьте выбранные модули.", status=400)
+        except (DatabaseError, OSError):
+            return HttpResponse("Настройки не сохранены. Повторите позже.", status=503)
+        if not saved:
+            return HttpResponse("Состав изменился. Обновите настройки.", status=409)
+        messages.success(request, "Состав модулей обновлён")
+        return redirect("settings")
     return edit(request, SettingsForm, "settings")
 
 
